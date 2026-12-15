@@ -3,7 +3,7 @@ import { API } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { accentHex, useTheme } from '../context/ThemeContext';
 import { apiError, plural } from '../lib/format';
-import { Icon, LinearProgress, Spinner } from './ui';
+import { Icon, Spinner } from './ui';
 
 export const REPORT_RANGES = [
   { value: 'week', label: 'Week', previous: 'previous week' },
@@ -16,71 +16,274 @@ export const REPORT_RANGES = [
 const MOODS = { great: '😄', good: '🙂', okay: '😐', tough: '😣' };
 const RANGE_KEY = 'accountable-report-range';
 const readRange = () => { try { return window.localStorage.getItem(RANGE_KEY) || 'week'; } catch { return 'week'; } };
-const shortDate = key => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const shortDate = (key, withYear) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+const rangeText = report => `${shortDate(report.start)} – ${shortDate(report.end, true)}`;
+const greeting = hour => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
+/** Round a chart maximum up to a tidy number so the axis reads 0 · half · max. */
+const niceMax = value => {
+  if (value <= 4) return 4;
+  const step = 10 ** Math.floor(Math.log10(value));
+  const nice = [1, 2, 2.5, 5, 10].find(factor => factor * step >= value) * step;
+  return nice % 2 ? nice + 1 : nice;
+};
 
-function Delta({ now, before, unit = '', previous }) {
+/** Small "↗ 20%" chip: green up, red down, grey when unchanged. */
+function DeltaChip({ now, before, unit = '' }) {
   const diff = now - before;
-  if (!before && !now) return <span className="report-delta flat">No activity in the {previous}</span>;
-  if (diff === 0) return <span className="report-delta flat"><Icon name="trending_flat" size="16" />Same as the {previous}</span>;
+  if (diff === 0) return <span className="rd-chip flat"><Icon name="trending_flat" size="14" />0{unit}</span>;
   const up = diff > 0;
   return (
-    <span className={`report-delta ${up ? 'up' : 'down'}`}>
-      <Icon name={up ? 'trending_up' : 'trending_down'} size="16" />
-      {up ? '+' : '−'}{Math.abs(diff)}{unit} vs the {previous}
+    <span className={`rd-chip ${up ? 'up' : 'down'}`}>
+      <Icon name={up ? 'north_east' : 'south_east'} size="14" />{Math.abs(diff)}{unit}
+      <span className="visually-hidden">{up ? 'more' : 'fewer'} than before</span>
     </span>
   );
 }
 
-/** Check-ins per bucket, one series in the theme colour, with a hover tooltip and a table for screen readers. */
-function ReportChart({ series, title }) {
-  const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...series.map(item => item.checkins));
-  const every = series.length > 20 ? 5 : series.length > 14 ? 2 : 1;
-  const ticks = [max, Math.round(max / 2), 0].filter((value, index, all) => all.indexOf(value) === index);
+/** Header strip: greeting, live date and time, period picker and PDF export. */
+function ReportHeader({ name, report, range, onRange, onExport, exporting, disabled }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  // "AYODEJI OBAJULUWA" → "Ayodeji", "user" → "User"
+  const word = (name || '').trim().split(/\s+/)[0];
+  const first = word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : 'there';
   return (
-    <figure className="report-chart">
-      <figcaption className="title-small">{title}</figcaption>
-      <div className="report-plot" onMouseLeave={() => setHover(null)}>
-        <div className="report-axis" aria-hidden="true">{ticks.map(tick => <span key={tick} style={{ bottom: `${(tick / max) * 100}%` }}>{tick}</span>)}</div>
-        <div className="report-bars" style={{ gridTemplateColumns: `repeat(${series.length}, minmax(0, 1fr))` }} aria-hidden="true">
-          {ticks.filter(tick => tick > 0).map(tick => <span key={tick} className="report-grid" style={{ bottom: `${(tick / max) * 100}%` }} />)}
-          {series.map((item, index) => (
-            <button
-              key={item.from}
-              type="button"
-              tabIndex={-1}
-              className={`report-bar-hit${hover === index ? ' active' : ''}`}
-              onMouseEnter={() => setHover(index)}
-              onFocus={() => setHover(index)}
-              onClick={() => setHover(index)}
-            >
-              <span className="report-bar" style={{ height: item.checkins ? `max(4px, ${(item.checkins / max) * 100}%)` : 0 }} />
-              <span className="report-tick">{index % every === 0 || index === series.length - 1 ? item.short : ''}</span>
-            </button>
+    <header className="rd-header">
+      <div className="rd-hello">
+        <h2 id="report-title" className="rd-title">{greeting(now.getHours())}, {first}</h2>
+        <p className="rd-now">
+          <span className="rd-now-pill"><Icon name="calendar_today" size="16" /><time dateTime={now.toISOString().slice(0, 10)}>{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time></span>
+          <span className="rd-now-pill"><Icon name="schedule" size="16" /><time dateTime={now.toISOString()}>{now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</time></span>
+        </p>
+      </div>
+      <div className="rd-actions">
+        <label className="rd-range">
+          <span className="visually-hidden">Report period</span>
+          <Icon name="calendar_today" size="18" />
+          <span className="rd-range-text">{report ? rangeText(report) : 'Loading…'}</span>
+          <span className="rd-range-period">{REPORT_RANGES.find(item => item.value === range)?.label}</span>
+          <Icon name="expand_more" size="18" />
+          <select value={range} onChange={event => onRange(event.target.value)}>
+            {REPORT_RANGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <button type="button" className="btn btn-filled state-layer rd-export" onClick={onExport} disabled={disabled || exporting}>
+          <Icon name="download" />{exporting ? 'Creating…' : 'Download PDF'}
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/** Card 1: the two headline counts, each on its own tinted row (like "Fulltime / Freelance"). */
+function ActivityCard({ t, p }) {
+  return (
+    <article className="rd-card">
+      <h3 className="rd-card-title">Activity</h3>
+      <div className="rd-rows">
+        <div className="rd-row tint-1">
+          <strong className="rd-row-value">{t.activeDays}<span>/{t.days}</span></strong>
+          <DeltaChip now={t.activeDays} before={p.activeDays} />
+          <span className="rd-row-label">Active days</span>
+        </div>
+        <div className="rd-row tint-2">
+          <strong className="rd-row-value">{t.xp}</strong>
+          <DeltaChip now={t.xp} before={p.xp} />
+          <span className="rd-row-label">XP earned</span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Card 2: completion rate with a two-part bar (done vs still open). */
+function CompletionCard({ t, p, previous }) {
+  const missed = Math.max(0, t.expected - t.checkins);
+  const total = Math.max(1, t.expected);
+  return (
+    <article className="rd-card">
+      <h3 className="rd-card-title">Completion</h3>
+      <div className="rd-headline">
+        <strong className="rd-big">{t.rate}<span>%</span></strong>
+        <span className="rd-since"><DeltaChip now={t.rate} before={p.rate} unit=" pts" /> vs {previous}</span>
+      </div>
+      <div className="rd-split" role="img" aria-label={`${t.checkins} check-ins done, ${missed} still open, of ${t.expected} planned`}>
+        {t.checkins > 0 && <span className="rd-split-done" style={{ flexGrow: t.checkins / total }} />}
+        {missed > 0 && <span className="rd-split-open" style={{ flexGrow: missed / total }} />}
+        {t.expected === 0 && <span className="rd-split-open" style={{ flexGrow: 1 }} />}
+      </div>
+      <ul className="rd-legend" role="list">
+        <li><span className="rd-key key-1" aria-hidden="true" />Done <strong>{t.checkins}</strong></li>
+        <li><span className="rd-key key-open" aria-hidden="true" />Open <strong>{missed}</strong></li>
+      </ul>
+    </article>
+  );
+}
+
+/** Card 3: semicircle gauge of everything done this period, split into check-ins, steps and challenge wins. */
+function ActionsGauge({ t }) {
+  const parts = [
+    { key: 'key-1', stroke: 'var(--viz-1)', label: 'Check-ins', value: t.checkins },
+    { key: 'key-2', stroke: 'var(--viz-2)', label: 'Steps', value: t.steps },
+    { key: 'key-3', stroke: 'var(--viz-3)', label: 'Challenges won', value: t.wins }
+  ];
+  const total = parts.reduce((sum, part) => sum + part.value, 0);
+  const radius = 70;
+  const length = Math.PI * radius;
+  // Round caps add half the stroke width (8) at each end, so the visible gap needs 16 + 4.
+  const gap = total && parts.filter(part => part.value).length > 1 ? 20 : 0;
+  let offset = 0;
+  return (
+    <article className="rd-card">
+      <h3 className="rd-card-title">Actions</h3>
+      <div className="rd-gauge-wrap">
+        <figure className="rd-gauge" aria-label={`${total} actions: ${parts.map(part => `${part.value} ${part.label.toLowerCase()}`).join(', ')}`}>
+          <svg viewBox="0 0 180 100" aria-hidden="true">
+            <path d="M 20 90 A 70 70 0 0 1 160 90" className="rd-gauge-track" pathLength={length} />
+            {total > 0 && parts.filter(part => part.value).map(part => {
+              const size = (part.value / total) * length;
+              const dash = Math.max(0.01, size - gap);
+              const segment = (
+                <path key={part.label} d="M 20 90 A 70 70 0 0 1 160 90" pathLength={length} stroke={part.stroke}
+                  strokeDasharray={`${dash} ${length}`} strokeDashoffset={-offset} className="rd-gauge-seg" />
+              );
+              offset += size;
+              return segment;
+            })}
+          </svg>
+          <figcaption><strong>{total}</strong><span>Overall</span></figcaption>
+        </figure>
+        <ul className="rd-gauge-legend" role="list">
+          {parts.map(part => (
+            <li key={part.label}><span className={`rd-tick ${part.key}`} aria-hidden="true" /><strong>{part.value}</strong><span>{part.label}</span></li>
           ))}
-          {hover !== null && series[hover] && (
+        </ul>
+      </div>
+    </article>
+  );
+}
+
+/** Bottom left: each goal's check-ins against what was planned, on one shared scale. */
+function GoalPerformance({ report, previous }) {
+  const goals = report.goals;
+  const scale = niceMax(Math.max(1, ...goals.map(goal => goal.expected)));
+  const ticks = Array.from({ length: 5 }, (_, index) => Math.round((scale / 4) * index));
+  const moods = Object.entries(report.moods || {}).sort((a, b) => b[1] - a[1]);
+  return (
+    <article className="rd-card rd-perf">
+      <h3 className="rd-card-title">Goal performance</h3>
+      <div className="rd-headline rd-perf-head">
+        <strong className="rd-big">{report.totals.rate}<span>%</span></strong>
+        <p className="rd-perf-copy">
+          {goals.length
+            ? `Across ${plural(goals.length, 'goal')}, you checked in ${report.totals.checkins} of ${plural(report.totals.expected, 'planned time')} this ${report.label.toLowerCase().replace(/^last /, '')}.`
+            : 'No active goals in this period yet. Set a goal to start your report.'}
+        </p>
+      </div>
+      {goals.length > 0 && (
+        <div className="rd-goal-plot">
+          <ul className="rd-goal-list" role="list">
+            {goals.map(goal => (
+              <li key={goal._id} className="rd-goal">
+                <span className="rd-goal-name"><span aria-hidden="true">{goal.emoji || '🎯'}</span>{goal.title}</span>
+                <span className="rd-goal-track" title={`${goal.done} of ${goal.expected} check-ins · ${goal.rate}%`}>
+                  <span className="rd-goal-plan" style={{ width: `${(goal.expected / scale) * 100}%` }} />
+                  {goal.done > 0 && <span className="rd-goal-done" style={{ width: `${(Math.min(goal.done, scale) / scale) * 100}%` }} />}
+                </span>
+                <span className="rd-goal-value">{goal.done}/{goal.expected}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="rd-goal-axis" aria-hidden="true">{ticks.map(tick => <span key={tick} style={{ left: `${(tick / scale) * 100}%` }}>{tick}</span>)}</div>
+        </div>
+      )}
+      <ul className="rd-legend rd-card-foot" role="list">
+        <li><span className="rd-key key-1" aria-hidden="true" />Check-ins done</li>
+        <li><span className="rd-key key-open" aria-hidden="true" />Planned</li>
+        <li className="rd-foot-meta"><Icon name="local_fire_department" size="16" />Best run <strong>{plural(report.totals.bestStreak, 'day')}</strong></li>
+        {moods.length > 0 && <li className="rd-foot-meta">Mood {moods.map(([mood, count]) => <span key={mood} title={mood}>{MOODS[mood]} {count}</span>)}</li>}
+      </ul>
+      <span className="visually-hidden">Compared with the {previous}.</span>
+    </article>
+  );
+}
+
+/** Bottom right: check-ins (solid) and steps (striped) per day, week or month, stacked on one count axis. */
+function ActivityStatistics({ series, bucketWord }) {
+  const [hover, setHover] = useState(null);
+  const max = niceMax(Math.max(1, ...series.map(item => item.checkins + item.steps)));
+  const ticks = [max, max * 0.75, max / 2, max / 4, 0];
+  const every = series.length > 20 ? 5 : series.length > 14 ? 2 : 1;
+  const active = hover ?? null;
+  return (
+    <article className="rd-card rd-stats">
+      <div className="rd-card-head">
+        <h3 className="rd-card-title">Activity statistics</h3>
+        <span className="rd-card-note">Per {bucketWord}</span>
+      </div>
+      <div className="rd-plot" onMouseLeave={() => setHover(null)}>
+        <div className="rd-yaxis" aria-hidden="true">{ticks.map(tick => <span key={tick} style={{ bottom: `${(tick / max) * 100}%` }}>{Number.isInteger(tick) ? tick : tick.toFixed(1)}</span>)}</div>
+        <div className="rd-columns" style={{ gridTemplateColumns: `repeat(${series.length}, minmax(0, 1fr))` }}>
+          {ticks.map(tick => <span key={tick} className="rd-gridline" style={{ bottom: `${(tick / max) * 100}%` }} aria-hidden="true" />)}
+          {series.map((item, index) => {
+            const total = item.checkins + item.steps;
+            return (
+              <button
+                key={item.from}
+                type="button"
+                className={`rd-col${active === index ? ' active' : ''}`}
+                onMouseEnter={() => setHover(index)}
+                onFocus={() => setHover(index)}
+                onBlur={() => setHover(null)}
+                aria-label={`${item.label}: ${plural(item.checkins, 'check-in')}, ${plural(item.steps, 'step')}, ${item.xp} XP`}
+              >
+                <span className="rd-col-track" aria-hidden="true">
+                  {total > 0 && (
+                    <span className="rd-stack" style={{ height: `max(6px, ${(total / max) * 100}%)` }}>
+                      {item.steps > 0 && <span className="rd-seg rd-seg-steps" style={{ flexGrow: item.steps }} />}
+                      {item.checkins > 0 && <span className="rd-seg rd-seg-checkins" style={{ flexGrow: item.checkins }} />}
+                    </span>
+                  )}
+                </span>
+                <span className="rd-xlabel" aria-hidden="true">{index % every === 0 || index === series.length - 1 || active === index ? item.short : ''}</span>
+              </button>
+            );
+          })}
+          {active !== null && series[active] && (
             <div
-              className="report-tooltip"
-              style={{ left: `${((hover + 0.5) / series.length) * 100}%`, transform: `translateX(${hover / series.length < 0.15 ? '-15%' : hover / series.length > 0.85 ? '-85%' : '-50%'})` }}
+              className="rd-tooltip"
               role="status"
+              style={{
+                left: `${((active + 0.5) / series.length) * 100}%`,
+                bottom: `calc(${(Math.max(series[active].checkins + series[active].steps, 0) / max) * 100}% + 14px)`,
+                transform: `translateX(${active / series.length < 0.2 ? '-10%' : active / series.length > 0.8 ? '-90%' : '-50%'})`
+              }}
             >
-              <strong>{series[hover].label}</strong>
-              <span>{plural(series[hover].checkins, 'check-in')}</span>
-              <span>{plural(series[hover].steps, 'step')} · {series[hover].xp} XP</span>
+              <strong>{series[active].label}</strong>
+              <span><i className="rd-key key-1" aria-hidden="true" />Check-ins<b>{series[active].checkins}</b></span>
+              <span><i className="rd-key key-2 striped" aria-hidden="true" />Steps<b>{series[active].steps}</b></span>
+              <span className="rd-tooltip-xp"><Icon name="bolt" size="14" />XP<b>{series[active].xp}</b></span>
             </div>
           )}
         </div>
       </div>
+      <ul className="rd-legend rd-card-foot rd-legend-center" role="list">
+        <li><span className="rd-key key-1" aria-hidden="true" />Check-ins</li>
+        <li><span className="rd-key key-2 striped" aria-hidden="true" />Steps</li>
+      </ul>
       <table className="visually-hidden">
-        <caption>{title}</caption>
+        <caption>Activity per {bucketWord}</caption>
         <thead><tr><th scope="col">Period</th><th scope="col">Check-ins</th><th scope="col">Steps</th><th scope="col">XP</th></tr></thead>
         <tbody>{series.map(item => <tr key={item.from}><th scope="row">{item.label}</th><td>{item.checkins}</td><td>{item.steps}</td><td>{item.xp}</td></tr>)}</tbody>
       </table>
-    </figure>
+    </article>
   );
 }
 
-/** Progress report on Today: week, 2 weeks, month, quarter, half year or full year, compared with the period before. */
+/** Progress report on Today, laid out as a dashboard: week to year, compared with the period before. */
 export default function ReportCard({ snapshot }) {
   const { notify } = useApp();
   const accent = accentHex(useTheme().accent);
@@ -127,79 +330,24 @@ export default function ReportCard({ snapshot }) {
   const t = report?.totals;
   const p = report?.previousTotals;
   const bucketWord = range === 'quarter' ? 'week' : ['half', 'year'].includes(range) ? 'month' : 'day';
-  const moods = Object.entries(report?.moods || {}).sort((a, b) => b[1] - a[1]);
 
   return (
-    <section className="card report-card" aria-labelledby="report-title" aria-busy={loading}>
-      <div className="report-head">
-        <div>
-          <h2 id="report-title" className="title-large">Your report</h2>
-          <p className="body-small text-variant">{report ? `${report.label} · ${shortDate(report.start)} – ${shortDate(report.end)}` : 'How you’ve been showing up'}</p>
-        </div>
-        <div className="report-tools">
-        <div className="segmented report-ranges" role="radiogroup" aria-label="Report period">
-          {REPORT_RANGES.map(item => (
-            <button key={item.value} type="button" role="radio" aria-checked={range === item.value} className="state-layer" onClick={() => choose(item.value)}>{item.label}</button>
-          ))}
-        </div>
-        <button type="button" className="btn btn-filled state-layer report-pdf-btn" onClick={downloadPdf} disabled={!report || loading || pdfBusy}><Icon name="picture_as_pdf" />{pdfBusy ? 'Creating…' : 'Download PDF'}</button>
-        </div>
-      </div>
+    <section className="report-card report-dash" aria-labelledby="report-title" aria-busy={loading}>
+      <ReportHeader name={snapshot?.name} report={report} range={range} onRange={choose} onExport={downloadPdf} exporting={pdfBusy} disabled={!report || loading} />
 
       {error && <p className="inline-error" role="alert"><Icon name="error" />{error} <button type="button" className="link-btn" onClick={() => load(range)}>Try again</button></p>}
       {!report && loading && <Spinner label="Building your report" />}
 
       {report && (
-        <div className={`report-body${loading ? ' is-loading' : ''}`}>
-          <div className="report-stats">
-            <div className="report-stat">
-              <span className="label-medium text-variant"><Icon name="check_circle" size="18" />Check-ins</span>
-              <strong className="report-figure">{t.checkins}<span>/{t.expected}</span></strong>
-              <Delta now={t.checkins} before={p.checkins} previous={meta.previous} />
-            </div>
-            <div className="report-stat">
-              <span className="label-medium text-variant"><Icon name="donut_large" size="18" />Completion</span>
-              <strong className="report-figure">{t.rate}<span>%</span></strong>
-              <Delta now={t.rate} before={p.rate} unit=" pts" previous={meta.previous} />
-            </div>
-            <div className="report-stat">
-              <span className="label-medium text-variant"><Icon name="calendar_month" size="18" />Active days</span>
-              <strong className="report-figure">{t.activeDays}<span>/{t.days}</span></strong>
-              <Delta now={t.activeDays} before={p.activeDays} previous={meta.previous} />
-            </div>
-            <div className="report-stat">
-              <span className="label-medium text-variant"><Icon name="bolt" size="18" />XP earned</span>
-              <strong className="report-figure">{t.xp}</strong>
-              <Delta now={t.xp} before={p.xp} previous={meta.previous} />
-            </div>
+        <div className={`rd-body${loading ? ' is-loading' : ''}`}>
+          <div className="rd-top">
+            <ActivityCard t={t} p={p} />
+            <CompletionCard t={t} p={p} previous={meta.previous} />
+            <ActionsGauge t={t} />
           </div>
-
-          <ul className="report-chips" role="list">
-            <li><Icon name="local_fire_department" size="18" />Best run: <strong>{plural(t.bestStreak, 'day')}</strong></li>
-            <li><Icon name="checklist" size="18" />Steps done: <strong>{t.steps}</strong></li>
-            <li><Icon name="emoji_events" size="18" />Challenges won: <strong>{t.wins}</strong></li>
-            {moods.length > 0 && <li><Icon name="mood" size="18" />Mood: {moods.map(([mood, count]) => <span key={mood} className="report-mood" title={mood}>{MOODS[mood]} {count}</span>)}</li>}
-          </ul>
-
-          <ReportChart series={report.series} title={`Check-ins per ${bucketWord}`} />
-
-          <div className="report-goals">
-            <h3 className="title-small">By goal</h3>
-            {!report.goals.length ? (
-              <p className="body-medium text-variant">No active goals in this period yet. Set a goal to start your report.</p>
-            ) : (
-              <ul className="report-goal-list" role="list">
-                {report.goals.map(goal => (
-                  <li key={goal._id}>
-                    <span className="report-goal-emoji" aria-hidden="true">{goal.emoji || '🎯'}</span>
-                    <span className="report-goal-main">
-                      <span className="report-goal-row"><span className="body-medium report-goal-title">{goal.title}</span><span className="label-medium">{goal.done}/{goal.expected} · {goal.rate}%</span></span>
-                      <LinearProgress value={goal.rate} label={`${goal.title}: ${goal.rate}% of ${goal.frequency} check-ins`} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div className="rd-bottom">
+            <GoalPerformance report={report} previous={meta.previous} />
+            <ActivityStatistics series={report.series} bucketWord={bucketWord} />
           </div>
         </div>
       )}

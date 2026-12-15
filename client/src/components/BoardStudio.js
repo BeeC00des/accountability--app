@@ -3,12 +3,21 @@ import { useApp } from '../context/AppContext';
 import { accentHex, useTheme } from '../context/ThemeContext';
 import { savePreference } from '../lib/consent';
 import { plural } from '../lib/format';
-import { COLLAGE_SIZES, autoLayout, canvasToBlob, defaultTitle, downloadBlob, loadBoardImages, renderComposition, wordColor } from '../lib/vision';
-import { Dialog, Icon, Spinner, Switch } from './ui';
+import { COLLAGE_SIZES, LAYOUTS, autoLayout, canvasToBlob, capSize, deviceScreenSize, downloadBlob, isPhoneScreen, loadBoardImages, previewUrl, renderComposition, wordColor } from '../lib/vision';
+import { Dialog, Icon, Spinner } from './ui';
 
-const STORE_KEY = 'accountable-studio';
+// v2: no title band and no black wall, so older saved arrangements start fresh.
+const STORE_KEY = 'accountable-studio-v2';
 const MIN_SIDE = 0.06; // smallest tile, as a share of the board
-const DEFAULT_OPTIONS = { corners: 0.4, background: 'theme', showTitle: true };
+const DEFAULT_OPTIONS = { corners: 0, background: 'none', layout: 'mosaic', spacing: 0 };
+const cleanOptions = value => {
+  const next = { ...DEFAULT_OPTIONS, ...value };
+  next.background = 'none'; // no background: the wallpaper is only the images
+  if (!LAYOUTS.some(layout => layout.value === next.layout)) next.layout = 'mosaic';
+  delete next.showTitle;
+  return next;
+};
+const isIos = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const readStore = () => { try { return JSON.parse(window.localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
 const writeStore = (boardId, value) => {
@@ -43,8 +52,10 @@ export default function BoardStudio({ board, onClose }) {
   const { notify } = useApp();
   const accent = accentHex(useTheme().accent);
   const saved = useMemo(() => readStore()[board._id] || {}, [board._id]);
-  const [sizeValue, setSizeValue] = useState(saved.size || 'phone');
-  const [options, setOptions] = useState({ ...DEFAULT_OPTIONS, ...saved.options });
+  const [sizeValue, setSizeValue] = useState(saved.size || (isPhoneScreen() ? 'phone' : 'laptop'));
+  const [dims, setDims] = useState(saved.dims || {}); // custom width × height per size
+  const [pending, setPending] = useState(null); // rendered file waiting for a tap to open the share sheet
+  const [options, setOptions] = useState(() => cleanOptions(saved.options));
   const [layouts, setLayouts] = useState(saved.layouts || {});
   const [images, setImages] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -52,11 +63,15 @@ export default function BoardStudio({ board, onClose }) {
   const [seed, setSeed] = useState(1);
   const frameRef = useRef(null);
   const dragRef = useRef(null);
-  const size = COLLAGE_SIZES.find(item => item.value === sizeValue);
+  const base = COLLAGE_SIZES.find(item => item.value === sizeValue);
+  const detected = useMemo(() => deviceScreenSize(sizeValue), [sizeValue]);
+  const custom = dims[sizeValue];
+  const size = useMemo(() => ({ ...base, ...(detected || {}), ...(custom || {}) }), [base, detected, custom]);
+  const sizeNote = custom ? 'Custom size' : detected ? `Matched to this ${sizeValue === 'phone' ? 'phone' : 'screen'}` : 'Standard size';
   const items = board.items;
   const byId = useMemo(() => new Map(items.map(item => [item._id, item])), [items]);
   const rects = layouts[sizeValue];
-  const dark = options.background === 'black';
+  const arrange = (layoutSeed, opts = options) => autoLayout({ items, size, images, layout: opts.layout, spacing: opts.spacing, seed: layoutSeed });
 
   useEffect(() => {
     let alive = true;
@@ -68,19 +83,23 @@ export default function BoardStudio({ board, onClose }) {
   useEffect(() => {
     if (!images) return;
     setLayouts(current => {
-      const fresh = autoLayout({ items, size, images, showTitle: options.showTitle, seed: 1 });
+      const fresh = autoLayout({ items, size, images, layout: options.layout, spacing: options.spacing, seed: 1 });
       const merged = mergeLayout(current[sizeValue], items, fresh);
       const same = current[sizeValue] && merged.length === current[sizeValue].length && merged.every((rect, index) => rect === current[sizeValue][index]);
       return same ? current : { ...current, [sizeValue]: merged };
     });
-  }, [images, items, size, sizeValue, options.showTitle]);
+    // Layout and spacing changes re-arrange through their own controls (changeArrangement).
+  }, [images, items, size, sizeValue]);
 
   // Remember the arrangement on this device.
   useEffect(() => {
     if (!rects) return undefined;
-    const timer = setTimeout(() => writeStore(board._id, { at: Date.now(), size: sizeValue, options, layouts }), 400);
+    const timer = setTimeout(() => writeStore(board._id, { at: Date.now(), size: sizeValue, options, layouts, dims }), 400);
     return () => clearTimeout(timer);
-  }, [board._id, sizeValue, options, layouts, rects]);
+  }, [board._id, sizeValue, options, layouts, rects, dims]);
+
+  // A finished image is only offered while nothing about the design has changed.
+  useEffect(() => { setPending(null); }, [sizeValue, options, layouts, dims]);
 
   const setRects = useCallback(update => setLayouts(current => ({ ...current, [sizeValue]: update(current[sizeValue] || []) })), [sizeValue]);
   const updateRect = (id, change) => setRects(list => list.map(rect => (rect.id === id ? fit({ ...rect, ...change(rect) }) : rect)));
@@ -90,7 +109,14 @@ export default function BoardStudio({ board, onClose }) {
   const autoArrange = () => {
     const next = seed + 1;
     setSeed(next);
-    setLayouts(current => ({ ...current, [sizeValue]: autoLayout({ items, size, images, showTitle: options.showTitle, seed: next }) }));
+    setLayouts(current => ({ ...current, [sizeValue]: arrange(next) }));
+    setSelected(null);
+  };
+  /** Layout and spacing re-arrange every card from scratch (drags still fine-tune afterwards). */
+  const changeArrangement = change => {
+    const next = { ...options, ...change };
+    setOptions(next);
+    if (images) setLayouts(current => ({ ...current, [sizeValue]: arrange(seed, next) }));
     setSelected(null);
   };
 
@@ -131,13 +157,14 @@ export default function BoardStudio({ board, onClose }) {
     }
   };
 
+  const filename = `vision-board-${board.year}-${size.value}-${size.width}x${size.height}.png`;
+  const render = async () => canvasToBlob(await renderComposition({ board, size, images, rects, accent, options }));
+
   const download = async () => {
     setBusy(true);
     try {
-      const canvas = await renderComposition({ board, size, images, rects, accent, options });
-      const filename = `vision-board-${board.year}-${size.value}.png`;
-      downloadBlob(await canvasToBlob(canvas), filename);
-      notify(`Saved ${filename}. Set it as your ${size.label.toLowerCase()} wallpaper.`);
+      downloadBlob(await render(), filename);
+      notify(`Saved ${filename}.`);
     } catch {
       notify('Could not create the image. Try again.');
     } finally {
@@ -145,27 +172,71 @@ export default function BoardStudio({ board, onClose }) {
     }
   };
 
+  const wallpaperTip = () => {
+    if (!isPhoneScreen()) return 'Saved. Right-click the image (or open it in Settings → Wallpaper) and choose “Set as desktop background”.';
+    return isIos()
+      ? 'Tap “Save Image”, then open it in Photos → Share → Use as Wallpaper.'
+      : 'Pick “Set as wallpaper” (or Photos/Gallery → Set as) in the menu.';
+  };
+
+  /** Opens the device's share sheet with the image, where phones offer "Set as wallpaper". */
+  const share = async file => {
+    try {
+      await navigator.share({ files: [file], title: 'Vision board wallpaper' });
+      setPending(null);
+    } catch (error) {
+      if (error?.name === 'AbortError') { setPending(null); return; }
+      if (error?.name === 'NotAllowedError') { setPending(file); return; } // creating took too long: ask for one more tap
+      downloadBlob(file, file.name);
+      setPending(null);
+      notify(`Saved ${file.name}. ${wallpaperTip()}`);
+    }
+  };
+
+  const setAsWallpaper = async () => {
+    if (pending) { share(pending); return; }
+    setBusy(true);
+    try {
+      const blob = await render();
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (isPhoneScreen() && navigator.canShare?.({ files: [file] })) {
+        notify(wallpaperTip());
+        await share(file);
+      } else {
+        downloadBlob(blob, filename);
+        notify(wallpaperTip());
+      }
+    } catch {
+      notify('Could not create the image. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const setDim = (key, value) => {
+    const number = Math.round(Number(value));
+    if (!Number.isFinite(number) || number <= 0) return;
+    const next = capSize(key === 'width' ? number : size.width, key === 'height' ? number : size.height);
+    setDims(current => ({ ...current, [sizeValue]: next }));
+  };
+  const resetDims = () => setDims(current => { const next = { ...current }; delete next[sizeValue]; return next; });
+
   const missing = images ? items.filter(item => item.type === 'image' && !images.has(item._id)).length : 0;
-  const title = board.title || defaultTitle(board.year, board.period);
-  const unit = Math.min(size.width, size.height);
-  const titleFont = (size.lockScreen ? 0.06 : 0.045) * 100; // in cqmin
-  const titleBand = (unit * (size.lockScreen ? 0.06 : 0.045) * 2.4) / size.height;
-  const titleGap = (unit * 0.03 * 0.35) / size.height;
-  const titleCenter = size.lockScreen ? 1 - titleBand / 2 - titleGap / 2 : titleBand / 2 + titleGap / 2;
 
   return (
     <Dialog
       wide="xl"
       icon="dashboard_customize"
       title="Your vision board"
-      description="Drag images to move them, drag the corner to resize. What you see here is what downloads."
+      description="Pick a layout, then drag images to move them and drag the corner to resize. What you see here is what downloads."
       onClose={onClose}
       busy={busy}
       actions={<>
         {missing > 0 && <span className="body-small text-error studio-missing">{plural(missing, 'image')} couldn’t load and will download blank.</span>}
         <span className="spacer" />
         <button type="button" className="btn btn-text state-layer" onClick={onClose} disabled={busy}>Close</button>
-        <button type="button" className="btn btn-filled state-layer" onClick={download} disabled={!rects || !images || busy}><Icon name="download" />{busy ? 'Creating…' : `Download for ${size.label.toLowerCase()}`}</button>
+        <button type="button" className="btn btn-outlined state-layer" onClick={download} disabled={!rects || !images || busy}><Icon name="download" />Download</button>
+        <button type="button" className="btn btn-filled state-layer" onClick={setAsWallpaper} disabled={!rects || !images || busy}><Icon name="wallpaper" />{busy ? 'Creating…' : pending ? 'Tap to set wallpaper' : 'Set as wallpaper'}</button>
       </>}
     >
       <div className="studio-layout">
@@ -173,26 +244,24 @@ export default function BoardStudio({ board, onClose }) {
           {!rects ? <Spinner label="Arranging your board" /> : (
             <div
               ref={frameRef}
-              className={`studio-frame${dark ? ' is-dark' : ''}`}
+              className="studio-frame is-clear"
               style={{ aspectRatio: `${size.width} / ${size.height}`, '--corners': options.corners }}
               onPointerMove={onDrag}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
             >
-              {options.showTitle && <p className="studio-title" style={{ top: `${titleCenter * 100}%`, fontSize: `${titleFont}cqmin` }}>{title}</p>}
               {rects.map((rect, index) => {
                 const item = byId.get(rect.id);
                 if (!item) return null;
                 const isSelected = selected === rect.id;
                 const color = item.type === 'text' ? wordColor(item.color) : null;
-                const onTheme = color && color.value === 'lime' && !dark; // theme card on theme wall flips to black, as in the download
                 return (
                   <div
                     key={rect.id}
                     className={`studio-tile${isSelected ? ' selected' : ''}${item.type === 'text' ? ' is-words' : ''}`}
                     style={{
                       left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%`, zIndex: index + 1,
-                      ...(color ? { background: onTheme ? '#000000' : color.bg, color: onTheme ? '#ffffff' : color.fg, fontSize: `calc(min(${rect.w * 100}cqw, ${rect.h * 100}cqh) * 0.13)` } : null)
+                      ...(color ? { background: color.bg, color: color.fg, fontSize: `calc(min(${rect.w * 100}cqw, ${rect.h * 100}cqh) * 0.13)` } : null)
                     }}
                     role="button"
                     tabIndex={0}
@@ -202,7 +271,7 @@ export default function BoardStudio({ board, onClose }) {
                     onFocus={() => setSelected(rect.id)}
                     onKeyDown={event => onTileKey(event, rect.id)}
                   >
-                    {item.type === 'text' ? <span>{item.text}</span> : <img src={item.imageUrl} alt="" draggable="false" />}
+                    {item.type === 'text' ? <span>{item.text}</span> : <img src={previewUrl(item.imageUrl)} alt="" draggable="false" decoding="async" />}
                     {isSelected && <span className="studio-handle" onPointerDown={event => startDrag(event, rect.id, 'resize')} aria-hidden="true" />}
                   </div>
                 );
@@ -220,33 +289,43 @@ export default function BoardStudio({ board, onClose }) {
                   <Icon name={item.icon} />
                   <span className="list-item-content">
                     <span className="title-small">{item.label}</span>
-                    <span className="body-small text-variant">{item.detail}</span>
+                    <span className="body-small text-variant">{item.value === sizeValue ? `${size.width} × ${size.height}` : (deviceScreenSize(item.value) ? 'This device' : item.detail)}</span>
                   </span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="download-group" role="radiogroup" aria-label="Background">
-            <span className="fieldset-legend">Background</span>
-            <div className="segmented segmented-block">
-              {[['theme', 'Theme color'], ['black', 'Black']].map(([value, label]) => (
-                <button key={value} type="button" role="radio" aria-checked={options.background === value} className="state-layer" onClick={() => setOptions(current => ({ ...current, background: value }))}>
-                  <span className="collage-dot" style={{ background: value === 'black' ? '#000000' : 'var(--lime)' }} aria-hidden="true" />{label}
+          <div className="download-group">
+            <span className="fieldset-legend">Width × height (pixels)</span>
+            <div className="studio-size">
+              <input className="field-control" type="number" inputMode="numeric" min="320" max="4096" aria-label="Width in pixels" key={`w-${sizeValue}-${size.width}`} defaultValue={size.width} onBlur={event => setDim('width', event.target.value)} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()} />
+              <span className="studio-size-x" aria-hidden="true">×</span>
+              <input className="field-control" type="number" inputMode="numeric" min="320" max="4096" aria-label="Height in pixels" key={`h-${sizeValue}-${size.height}`} defaultValue={size.height} onBlur={event => setDim('height', event.target.value)} onKeyDown={event => event.key === 'Enter' && event.currentTarget.blur()} />
+            </div>
+            <span className="body-small text-variant">{sizeNote}{custom && <> · <button type="button" className="link-button" onClick={resetDims}>{detected ? 'Fit this device' : 'Reset'}</button></>}</span>
+          </div>
+
+          <div className="download-group" role="radiogroup" aria-label="Layout">
+            <span className="fieldset-legend">Layout</span>
+            <div className="studio-layouts">
+              {LAYOUTS.map(layout => (
+                <button key={layout.value} type="button" role="radio" aria-checked={options.layout === layout.value} className={`format-option state-layer${options.layout === layout.value ? ' selected' : ''}`} onClick={() => changeArrangement({ layout: layout.value })} disabled={!images}>
+                  <Icon name={layout.icon} />
+                  <span className="title-small">{layout.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
           <label className="collage-slider">
-            <span className="collage-slider-head"><span className="title-small">Rounded corners</span><span className="body-small text-variant">{options.corners ? `${Math.round(options.corners * 100)}%` : 'Square'}</span></span>
-            <input type="range" min="0" max="1" step="0.05" value={options.corners} onChange={event => setOptions(current => ({ ...current, corners: Number(event.target.value) }))} />
+            <span className="collage-slider-head"><span className="title-small">Spacing</span><span className="body-small text-variant">{options.spacing ? `${Math.round(options.spacing * 100)}%` : 'None'}</span></span>
+            <input type="range" min="0" max="1" step="0.05" value={options.spacing} onChange={event => changeArrangement({ spacing: Number(event.target.value) })} disabled={!images} />
           </label>
 
-          <label className="setting-row collage-title-row" htmlFor="studio-title">
-            <Icon name="title" className="text-variant" />
-            <span className="setting-row-text"><span className="body-large">Show board title</span></span>
-            <Switch id="studio-title" checked={options.showTitle} onChange={value => setOptions(current => ({ ...current, showTitle: value }))} />
+          <label className="collage-slider">
+            <span className="collage-slider-head"><span className="title-small">Rounded corners</span><span className="body-small text-variant">{options.corners ? `${Math.round(options.corners * 100)}%` : 'Square'}</span></span>
+            <input type="range" min="0" max="1" step="0.05" value={options.corners} onChange={event => setOptions(current => ({ ...current, corners: Number(event.target.value) }))} />
           </label>
 
           {selected && rects?.some(rect => rect.id === selected) && (
@@ -259,7 +338,7 @@ export default function BoardStudio({ board, onClose }) {
             </div>
           )}
 
-          <button type="button" className="btn btn-tonal state-layer studio-arrange" onClick={autoArrange} disabled={!images}><Icon name="auto_awesome_mosaic" />Auto arrange</button>
+          <button type="button" className="btn btn-tonal state-layer studio-arrange" onClick={autoArrange} disabled={!images}><Icon name="shuffle" />Shuffle</button>
           <p className="body-small text-variant">Your arrangement is remembered on this device.</p>
         </div>
       </div>

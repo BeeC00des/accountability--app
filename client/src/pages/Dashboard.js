@@ -38,6 +38,21 @@ const Mascot = () => (
 );
 
 /** Month calendar with a check badge on every day that has at least one completed check-in. */
+/** One header for every Today section: icon badge, title, a short status line and a "See all" button. */
+function SectionHeader({ id, icon, title, meta, to, level = 'h2' }) {
+  const Heading = level;
+  return (
+    <div className="dash-head">
+      <span className="dash-head-badge" aria-hidden="true"><Icon name={icon} /></span>
+      <span className="dash-head-text">
+        <Heading id={id} className="dash-head-title">{title}</Heading>
+        {meta && <span className="dash-head-meta">{meta}</span>}
+      </span>
+      {to && <Link to={to} className="dash-head-link state-layer">See all<Icon name="chevron_right" size="18" /></Link>}
+    </div>
+  );
+}
+
 function MonthCalendar({ completedDays, monthStart }) {
   const today = startOfDay(new Date());
   const year = monthStart.getFullYear();
@@ -87,6 +102,7 @@ export default function Today() {
   const [goals, setGoals] = useState([]);
   const [friends, setFriends] = useState([]);
   const [inbox, setInbox] = useState([]);
+  const [inboxCount, setInboxCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [quickId, setQuickId] = useState('');
@@ -107,6 +123,7 @@ export default function Today() {
       setGoals(goalsResponse.data.goals || []);
       setFriends(friendsResponse.data.friends || []);
       setInbox((inboxResponse.data.reminders || []).slice(0, 3));
+      setInboxCount((inboxResponse.data.reminders || []).length);
     } catch (loadError) {
       setError(apiError(loadError, 'Could not load today’s overview.'));
     } finally {
@@ -243,99 +260,6 @@ export default function Today() {
             </section>
           )}
 
-          {goals.length > 0 && (
-            <section aria-labelledby="plan-title">
-              <div className="section-head">
-                <h2 id="plan-title" className="title-large">Your plan for today</h2>
-                <Link to="/goals" className="see-all">See all</Link>
-              </div>
-              <ul className="plan-list" role="list">
-                {plan.map(goal => {
-                  const done = goal.checkedInThisPeriod;
-                  const mood = MOODS.find(item => item.value === goal.currentCheckIn?.mood);
-                  return (
-                    <li key={goal._id} className={`plan-item${done ? ' done' : ''}`}>
-                      <span className={`tile ${tileClass(goal)}`} aria-hidden="true">{goal.emoji || '🎯'}</span>
-                      <button type="button" className="plan-item-body" onClick={() => setCheckInGoal(goal)}>
-                        <span className="list-item-headline">{goal.title}</span>
-                        <span className="list-item-supporting">
-                          {done
-                            ? `Done ${periodLabel(goal)}${mood ? ` · ${mood.emoji} ${mood.label}` : ''}`
-                            : goal.streak > 0 ? `🔥 ${plural(goal.streak, periodWord(goal))} streak · tap to check in` : 'Tap to complete this goal'}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`check-btn state-layer${done ? ' done' : ''}`}
-                        onClick={() => (done ? setCheckInGoal(goal) : quickCheckIn(goal))}
-                        disabled={quickId === goal._id}
-                        aria-label={done ? `${goal.title} done — edit check-in` : `Mark ${goal.title} done ${periodLabel(goal)}`}
-                      >
-                        <Icon name="check" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {/* Your circle with the inbox beside it */}
-          <div className="today-pair">
-            <section className="card section-card" aria-labelledby="circle-title">
-              <div className="section-head">
-                <h2 id="circle-title" className="title-medium">Your circle</h2>
-                <Link to="/friends" className="see-all">See all</Link>
-              </div>
-              {friends.length === 0 ? (
-                <div className="section-empty-block">
-                  <p className="body-medium text-variant">Accountability works better together.</p>
-                  <Link to="/friends?tab=add" className="btn btn-tonal state-layer"><Icon name="person_add" />Add a friend</Link>
-                </div>
-              ) : needNudge.length === 0 ? (
-                <p className="body-medium text-variant section-empty"><Icon name="verified" filled className="text-primary" />Everyone has checked in today.</p>
-              ) : (
-                <ul className="list" role="list">
-                  {needNudge.map(friend => (
-                    <li key={friend._id} className="list-item">
-                      <Avatar name={friend.name} src={friend.avatar} />
-                      <span className="list-item-content">
-                        <span className="list-item-headline">{friend.name}</span>
-                        <span className="list-item-supporting">Last check-in {relativeTime(friend.lastCheckIn).toLowerCase()}</span>
-                      </span>
-                      <button type="button" className="btn btn-tonal btn-sm state-layer" onClick={() => setNudgeFriend(friend)} disabled={friend.nudgesSentToday >= 3} title={friend.nudgesSentToday >= 3 ? 'Daily limit reached' : undefined}>Nudge</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-            <section className="card section-card" aria-labelledby="inbox-title">
-              <div className="section-head">
-                <h2 id="inbox-title" className="title-medium">New in inbox</h2>
-                <Link to="/inbox" className="see-all">See all</Link>
-              </div>
-              {inbox.length === 0 ? (
-                <p className="body-medium text-variant section-empty"><Icon name="mark_email_read" className="text-primary" />You’re all caught up.</p>
-              ) : (
-                <ul className="list" role="list">
-                  {inbox.map(reminder => {
-                    const automated = reminder.type === 'automated';
-                    return (
-                      <li key={reminder._id}>
-                        <button type="button" className="list-item three-line state-layer" onClick={() => navigate('/inbox')}>
-                          <Avatar name={reminder.from?.name} icon={automated ? 'alarm' : reminder.type === 'encouragement' ? 'celebration' : undefined} size="sm" />
-                          <span className="list-item-content">
-                            <span className="list-item-overline">{automated ? 'Daily reminder' : reminder.from?.name || 'A friend'} · {relativeTime(reminder.createdAt)}</span>
-                            <span className="list-item-supporting clamp-2">{reminder.message}</span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          </div>
         </div>
 
         <aside className="today-side">
@@ -369,6 +293,114 @@ export default function Today() {
           </section>
 
         </aside>
+      </div>
+
+      {/* Full width: plan, circle and inbox side by side */}
+      <div className={`today-row${goals.length ? '' : ' no-plan'}`}>
+      {goals.length > 0 && (
+        <section className="card dash-section today-plan" aria-labelledby="plan-title">
+          <SectionHeader
+            id="plan-title"
+            icon="task_alt"
+            title="Your plan for today"
+            meta={pending.length ? `${goals.length - pending.length} of ${plural(goals.length, 'goal')} done · ${pending.length} to go` : `All ${plural(goals.length, 'goal')} done today 🎉`}
+            to="/goals"
+          />
+          <div className="dash-progress" role="progressbar" aria-label="Today's plan" aria-valuemin={0} aria-valuemax={goals.length} aria-valuenow={goals.length - pending.length}>
+            <span style={{ width: `${goals.length ? ((goals.length - pending.length) / goals.length) * 100 : 0}%` }} />
+          </div>
+          <ul className="plan-list" role="list">
+            {plan.map(goal => {
+              const done = goal.checkedInThisPeriod;
+              const mood = MOODS.find(item => item.value === goal.currentCheckIn?.mood);
+              return (
+                <li key={goal._id} className={`plan-item${done ? ' done' : ''}`}>
+                  <span className={`tile ${tileClass(goal)}`} aria-hidden="true">{goal.emoji || '🎯'}</span>
+                  <button type="button" className="plan-item-body" onClick={() => setCheckInGoal(goal)}>
+                    <span className="list-item-headline">{goal.title}</span>
+                    <span className="list-item-supporting">
+                      {done
+                        ? `Done ${periodLabel(goal)}${mood ? ` · ${mood.emoji} ${mood.label}` : ''}`
+                        : goal.streak > 0 ? `🔥 ${plural(goal.streak, periodWord(goal))} streak · tap to check in` : 'Tap to complete this goal'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`check-btn state-layer${done ? ' done' : ''}`}
+                    onClick={() => (done ? setCheckInGoal(goal) : quickCheckIn(goal))}
+                    disabled={quickId === goal._id}
+                    aria-label={done ? `${goal.title} done — edit check-in` : `Mark ${goal.title} done ${periodLabel(goal)}`}
+                  >
+                    <Icon name="check" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <div className="today-pair">
+        <section className="card section-card dash-section" aria-labelledby="circle-title">
+          <SectionHeader
+            id="circle-title"
+            icon="group"
+            title="Your circle"
+            meta={!friends.length ? 'No friends yet' : needNudge.length ? `${plural(needNudge.length, 'friend')} to nudge` : `${plural(friends.length, 'friend')} · all checked in`}
+            to="/friends"
+          />
+          {friends.length === 0 ? (
+            <div className="section-empty-block">
+              <p className="body-medium text-variant">Accountability works better together.</p>
+              <Link to="/friends?tab=add" className="btn btn-tonal state-layer"><Icon name="person_add" />Add a friend</Link>
+            </div>
+          ) : needNudge.length === 0 ? (
+            <p className="body-medium text-variant section-empty"><Icon name="verified" filled className="text-primary" />Everyone has checked in today.</p>
+          ) : (
+            <ul className="list" role="list">
+              {needNudge.map(friend => (
+                <li key={friend._id} className="list-item">
+                  <Avatar name={friend.name} src={friend.avatar} />
+                  <span className="list-item-content">
+                    <span className="list-item-headline">{friend.name}</span>
+                    <span className="list-item-supporting">Last check-in {relativeTime(friend.lastCheckIn).toLowerCase()}</span>
+                  </span>
+                  <button type="button" className="btn btn-tonal btn-sm state-layer" onClick={() => setNudgeFriend(friend)} disabled={friend.nudgesSentToday >= 3} title={friend.nudgesSentToday >= 3 ? 'Daily limit reached' : undefined}>Nudge</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className="card section-card dash-section" aria-labelledby="inbox-title">
+          <SectionHeader
+            id="inbox-title"
+            icon="inbox"
+            title="New in inbox"
+            meta={inboxCount ? `${inboxCount} unread` : 'All caught up'}
+            to="/inbox"
+          />
+          {inbox.length === 0 ? (
+            <p className="body-medium text-variant section-empty"><Icon name="mark_email_read" className="text-primary" />You’re all caught up.</p>
+          ) : (
+            <ul className="list" role="list">
+              {inbox.map(reminder => {
+                const automated = reminder.type === 'automated';
+                return (
+                  <li key={reminder._id}>
+                    <button type="button" className="list-item three-line state-layer" onClick={() => navigate('/inbox')}>
+                      <Avatar name={reminder.from?.name} icon={automated ? 'alarm' : reminder.type === 'encouragement' ? 'celebration' : undefined} size="sm" />
+                      <span className="list-item-content">
+                        <span className="list-item-overline">{automated ? 'Daily reminder' : reminder.from?.name || 'A friend'} · {relativeTime(reminder.createdAt)}</span>
+                        <span className="list-item-supporting clamp-2">{reminder.message}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
       </div>
 
       <ReportCard snapshot={{

@@ -86,12 +86,32 @@ const loadImage = src => new Promise((resolve, reject) => {
   image.src = src;
 });
 
+/** On-screen tiles use Openverse's smaller copy (about half the bytes); exports still use the full one. */
+export const previewUrl = url => {
+  if (typeof url !== 'string') return url;
+  if (url.startsWith('https://api.openverse.org/')) return url.replace(/\?full_size=true$/i, '');
+  if (url.startsWith('https://images.pexels.com/')) return url.replace(/([?&]w=)\d+/, '$1800'); // studio tiles: 800px is plenty on screen
+  if (url.startsWith('https://images.unsplash.com/')) return url.replace(/([?&]w=)\d+/, '$1800');
+  return url;
+};
+
+const IMAGE_CACHE = new Map(); // imageUrl -> Promise<HTMLImageElement>, so reopening the studio loads nothing twice
 /** Pinterest images have no CORS headers, so they go through our authenticated proxy for canvas export. */
-const loadItemImage = async item => {
+const loadItemImage = item => {
+  if (!IMAGE_CACHE.has(item.imageUrl)) {
+    const promise = fetchItemImage(item);
+    promise.catch(() => IMAGE_CACHE.delete(item.imageUrl)); // failures may succeed next time
+    IMAGE_CACHE.set(item.imageUrl, promise);
+  }
+  return IMAGE_CACHE.get(item.imageUrl);
+};
+const fetchItemImage = async item => {
   if (item.imageUrl.startsWith('data:')) return loadImage(item.imageUrl);
   const response = await API.get('/vision/proxy', { params: { url: item.imageUrl }, responseType: 'blob' });
   const objectUrl = URL.createObjectURL(response.data);
-  try { return await loadImage(objectUrl); } finally { setTimeout(() => URL.revokeObjectURL(objectUrl), 0); }
+  const image = await loadImage(objectUrl);
+  await image.decode?.().catch(() => {});
+  return image; // object URL is kept: the decoded image is reused from the cache
 };
 
 /* ---------- Collage renderer ---------- */
@@ -309,7 +329,29 @@ export const COLLAGE_SIZES = [
   { value: 'laptop', label: 'Laptop', detail: '2880 × 1800', icon: 'laptop_mac', width: 2880, height: 1800 }
 ];
 
-/** Small seeded random generator, so "Auto arrange" gives a new layout each press. */
+const MAX_SIDE = 4096; // keeps the canvas inside mobile browser memory limits
+/** True on phones (and small tablets), judged by the screen's short side in CSS pixels. */
+export const isPhoneScreen = () => typeof window !== 'undefined' && Math.min(window.screen.width, window.screen.height) < 600;
+/** Fits width × height inside MAX_SIDE, keeping the shape. */
+export const capSize = (width, height) => {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+  return { width: Math.max(320, Math.round(width * scale)), height: Math.max(320, Math.round(height * scale)) };
+};
+/**
+ * The real pixel size of this device's screen for a phone (portrait) or laptop (landscape)
+ * wallpaper, or null when this device is the other kind.
+ */
+export const deviceScreenSize = kind => {
+  if (typeof window === 'undefined' || !window.screen) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const short = Math.round(Math.min(window.screen.width, window.screen.height) * dpr);
+  const long = Math.round(Math.max(window.screen.width, window.screen.height) * dpr);
+  if (kind === 'phone' && isPhoneScreen()) return capSize(short, long);
+  if (kind === 'laptop' && !isPhoneScreen()) return capSize(long, short);
+  return null;
+};
+
+/** Small seeded random generator, so "Shuffle" gives a new order each press. */
 const seeded = seed => () => {
   let t = (seed += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -317,67 +359,128 @@ const seeded = seed => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-const titleMetrics = size => {
-  const unit = Math.min(size.width, size.height);
-  const titleSize = unit * (size.lockScreen ? 0.06 : 0.045);
-  return { titleSize, band: titleSize * 2.4 };
+export const LAYOUTS = [
+  { value: 'mosaic', label: 'Mosaic', icon: 'dashboard' },
+  { value: 'grid', label: 'Grid', icon: 'grid_view' },
+  { value: 'rows', label: 'Rows', icon: 'view_agenda' },
+  { value: 'spotlight', label: 'Spotlight', icon: 'view_quilt' }
+];
+
+/** Height ÷ width of a card, from the loaded image, the saved size, or a sensible default. */
+const ratioOf = (item, images) => {
+  const image = item.type === 'image' && images?.get(item._id);
+  if (image) return Math.min(2.2, Math.max(0.5, image.naturalHeight / image.naturalWidth));
+  if (item.type === 'image' && item.width && item.height) return Math.min(2.2, Math.max(0.5, item.height / item.width));
+  return item.type === 'text' ? 0.8 : 1.25;
 };
 
-/**
- * Starting arrangement for the vision board studio: an edge-to-edge mosaic (items go into the
- * shortest column, then each column stretches to fill the height). Returns rects as fractions
- * of the board (x, y, w, h in 0–1) so the same layout works at preview and full size.
- */
-export function autoLayout({ items, size, images, spacing = 0.35, showTitle = true, seed = 1 }) {
-  const { width, height } = size;
-  const unit = Math.min(width, height);
-  const gap = unit * 0.03 * spacing;
-  const { band } = titleMetrics(size);
-  let top = gap;
-  let bottom = height - gap;
-  if (showTitle) { if (size.lockScreen) bottom -= band; else top += band; }
+/** Even grid filling the area; a short last row stretches so there are no empty cells. */
+const gridRects = (list, area, gap) => {
+  const n = list.length;
+  if (!n) return [];
+  let best = { cols: 1, score: Infinity };
+  for (let cols = 1; cols <= n; cols += 1) {
+    const rows = Math.ceil(n / cols);
+    const cellW = (area.w - gap * (cols - 1)) / cols;
+    const cellH = (area.h - gap * (rows - 1)) / rows;
+    const score = Math.abs(Math.log(cellH / cellW)) + (cols * rows - n) * 0.25;
+    if (score < best.score) best = { cols, score };
+  }
+  const rows = Math.ceil(n / best.cols);
+  const cellH = (area.h - gap * (rows - 1)) / rows;
+  const out = [];
+  for (let row = 0; row < rows; row += 1) {
+    const inRow = list.slice(row * best.cols, (row + 1) * best.cols);
+    const cellW = (area.w - gap * (inRow.length - 1)) / inRow.length;
+    inRow.forEach((entry, col) => out.push({ entry, x: area.x + col * (cellW + gap), y: area.y + row * (cellH + gap), w: cellW, h: cellH }));
+  }
+  return out;
+};
 
-  const random = seeded(seed);
-  const ordered = items.map(item => ({ item, sort: random() })).sort((a, b) => a.sort - b.sort).map(entry => entry.item);
-  if (!ordered.length) return [];
-  const areaW = width - gap * 2;
-  const areaH = bottom - top;
-  const cols = Math.max(1, Math.min(ordered.length, Math.round(Math.sqrt(ordered.length * (areaW / areaH) * 0.8))));
-  const ratioOf = item => {
-    const image = item.type === 'image' && images?.get(item._id);
-    if (image) return Math.min(2.2, Math.max(0.5, image.naturalHeight / image.naturalWidth));
-    if (item.type === 'image' && item.width && item.height) return Math.min(2.2, Math.max(0.5, item.height / item.width));
-    return item.type === 'text' ? 0.8 : 1.25;
-  };
+/** Masonry: each card goes into the shortest column, then every column stretches to the full height. */
+const mosaicRects = (list, area, gap) => {
+  const cols = Math.max(1, Math.min(list.length, Math.round(Math.sqrt(list.length * (area.w / area.h) * 0.8))));
   const stacks = Array.from({ length: cols }, () => ({ items: [], total: 0 }));
-  ordered.forEach(item => {
-    const target = stacks.reduce((best, stack) => (stack.total < best.total ? stack : best), stacks[0]);
-    const ratio = ratioOf(item);
-    target.items.push({ item, ratio });
-    target.total += ratio;
+  list.forEach(entry => {
+    const target = stacks.reduce((low, stack) => (stack.total < low.total ? stack : low), stacks[0]);
+    target.items.push(entry);
+    target.total += entry.ratio;
   });
   const filled = stacks.filter(stack => stack.items.length);
-  const colW = (areaW - gap * (filled.length - 1)) / filled.length;
-  const rects = [];
+  const colW = (area.w - gap * (filled.length - 1)) / filled.length;
+  const out = [];
   filled.forEach((stack, col) => {
-    const x = gap + col * (colW + gap);
-    const free = areaH - gap * (stack.items.length - 1);
-    let y = top;
-    stack.items.forEach(({ item, ratio }) => {
-      const h = (ratio / stack.total) * free;
-      rects.push({ id: item._id, x: x / width, y: y / height, w: colW / width, h: h / height });
+    const free = area.h - gap * (stack.items.length - 1);
+    let y = area.y;
+    stack.items.forEach(entry => {
+      const h = (entry.ratio / stack.total) * free;
+      out.push({ entry, x: area.x + col * (colW + gap), y, w: colW, h });
       y += h + gap;
     });
   });
-  return rects;
+  return out;
+};
+
+/** Justified rows: equal-height rows, each card as wide as its shape needs, every row spanning the width. */
+const rowRects = (list, area, gap) => {
+  const rows = Math.max(1, Math.min(list.length, Math.round(Math.sqrt(list.length * (area.h / area.w) * 1.2))));
+  const per = Math.ceil(list.length / rows);
+  const groups = Array.from({ length: rows }, (_, row) => list.slice(row * per, (row + 1) * per)).filter(group => group.length);
+  const rowH = (area.h - gap * (groups.length - 1)) / groups.length;
+  const out = [];
+  groups.forEach((group, row) => {
+    const total = group.reduce((sum, entry) => sum + 1 / entry.ratio, 0);
+    const free = area.w - gap * (group.length - 1);
+    let x = area.x;
+    group.forEach(entry => {
+      const w = ((1 / entry.ratio) / total) * free;
+      out.push({ entry, x, y: area.y + row * (rowH + gap), w, h: rowH });
+      x += w + gap;
+    });
+  });
+  return out;
+};
+
+/** One large hero card, the rest in a grid beside it (laptop) or below it (phone). */
+const spotlightRects = (list, area, gap) => {
+  if (list.length < 2) return gridRects(list, area, gap);
+  const [hero, ...rest] = list;
+  const wide = area.w >= area.h;
+  const share = rest.length > 6 ? 0.5 : 0.6;
+  if (wide) {
+    const heroW = (area.w - gap) * share;
+    return [{ entry: hero, x: area.x, y: area.y, w: heroW, h: area.h }, ...gridRects(rest, { x: area.x + heroW + gap, y: area.y, w: area.w - heroW - gap, h: area.h }, gap)];
+  }
+  const heroH = (area.h - gap) * share;
+  return [{ entry: hero, x: area.x, y: area.y, w: area.w, h: heroH }, ...gridRects(rest, { x: area.x, y: area.y + heroH + gap, w: area.w, h: area.h - heroH - gap }, gap)];
+};
+
+const LAYOUT_FNS = { mosaic: mosaicRects, grid: gridRects, rows: rowRects, spotlight: spotlightRects };
+
+/**
+ * Starting arrangement for the vision board studio. Returns rects as fractions of the board
+ * (x, y, w, h in 0–1) so the same layout works at preview and full size.
+ * spacing 0–1: 0 is edge to edge (no background shows); 1 is a wide gap around every card.
+ */
+export function autoLayout({ items, size, images, layout = 'mosaic', spacing = 0, seed = 1 }) {
+  const { width, height } = size;
+  if (!items.length) return [];
+  const gap = Math.min(width, height) * 0.03 * spacing;
+  const random = seeded(seed);
+  // Seed 1 keeps the board's own order; Shuffle mixes it up.
+  const ordered = seed === 1 ? items : items.map(item => ({ item, sort: random() })).sort((a, b) => a.sort - b.sort).map(entry => entry.item);
+  const list = ordered.map(item => ({ item, ratio: ratioOf(item, images) }));
+  const area = { x: gap, y: gap, w: width - gap * 2, h: height - gap * 2 };
+  return (LAYOUT_FNS[layout] || mosaicRects)(list, area, gap)
+    .map(({ entry, x, y, w, h }) => ({ id: entry.item._id, x: x / width, y: y / height, w: w / width, h: h / height }));
 }
 
 /**
  * Draws the board exactly as arranged in the studio: background, title, then each tile in
- * `rects` order (later = on top). options: { corners 0–1, background 'theme' | 'black', showTitle }
+ * `rects` order (later = on top). options: { corners 0–1, background 'none' | 'theme' }
  */
 export async function renderComposition({ board, size, images, rects, accent = '#d8f36a', scale = 1, options = {} }) {
-  const { corners = 0.4, background = 'theme', showTitle = true } = options;
+  const { corners = 0, background = 'none' } = options;
   if (!isHex(accent)) accent = '#d8f36a';
   const width = Math.round(size.width * scale);
   const height = Math.round(size.height * scale);
@@ -385,29 +488,19 @@ export async function renderComposition({ board, size, images, rects, accent = '
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  const dark = background === 'black';
-  ctx.fillStyle = dark ? '#000000' : accent;
-  ctx.fillRect(0, 0, width, height);
-  if (document.fonts?.ready) await document.fonts.ready;
-
-  if (showTitle) {
-    const { titleSize, band } = titleMetrics(size);
-    const fontSize = titleSize * scale;
-    const gap = Math.min(size.width, size.height) * 0.03 * 0.35 * scale;
-    const y = size.lockScreen ? height - (band * scale) / 2 - gap / 2 : (band * scale) / 2 + gap / 2;
-    ctx.fillStyle = dark ? '#ffffff' : onHex(accent);
-    ctx.font = `700 ${fontSize}px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(board.title || defaultTitle(board.year, board.period), width / 2, y, width - fontSize * 2);
+  const themed = background === 'theme'; // otherwise no fill: only the cards, on a transparent image
+  if (themed) {
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, width, height);
   }
+  if (document.fonts?.ready) await document.fonts.ready;
 
   const radius = Math.min(width, height) * 0.05 * corners;
   const byId = new Map(board.items.map(item => [item._id, item]));
   rects.forEach(rect => {
     const item = byId.get(rect.id);
     if (!item) return;
-    drawTile(ctx, item, images, accent, rect.x * width, rect.y * height, rect.w * width, rect.h * height, radius, dark);
+    drawTile(ctx, item, images, accent, rect.x * width, rect.y * height, rect.w * width, rect.h * height, radius, !themed);
   });
   return canvas;
 }
