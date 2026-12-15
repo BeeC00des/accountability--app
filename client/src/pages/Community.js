@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { API, useAuth } from '../context/AuthContext';
 import CommunityExperts from '../components/CommunityExperts';
+import InviteSupporter from '../components/InviteSupporter';
 import { useApp } from '../context/AppContext';
 import { Dialog, EmptyState, ErrorBanner, Icon, LinearProgress, Spinner, TextField } from '../components/ui';
 import { apiError, relativeTime } from '../lib/format';
@@ -261,6 +262,7 @@ function CommunityContent({ preview = false }) {
       {error && <ErrorBanner message={error} onRetry={load} />}
 
       {!preview && <CommunityExperts />}
+      {!preview && <InviteSupporter />}
 
       <section aria-labelledby="human-title">
         <h2 id="human-title" className="section-label">More support</h2>

@@ -132,6 +132,7 @@ export default function Layout() {
                 },
                 { divider: true },
                 (user?.role === 'expert' || user?.role === 'admin') && { label: 'Expert dashboard', icon: 'badge', onSelect: () => navigate('/expert') },
+                { label: 'Mentoring & reviews', icon: 'rate_review', onSelect: () => navigate('/mentorship') },
                 { label: 'View profile', icon: 'person', onSelect: () => navigate('/profile') },
                 { label: 'Edit profile', icon: 'edit', onSelect: () => navigate('/profile?edit=1') },
                 { label: 'Reminder settings', icon: 'schedule', onSelect: () => navigate('/profile#settings') },

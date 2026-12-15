@@ -1072,3 +1072,56 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
 @media (max-width: 899px) { .install-prompt { bottom: calc(150px + env(safe-area-inset-bottom)); } }
 /* Installed app: respect the phone's safe areas */
 @media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); } }
+
+/* ---------- Invite your own mentor / coach / buddy ---------- */
+.invite-supporter { display: grid; gap: 12px; margin-bottom: 24px; }
+.invite-supporter .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.byo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.byo-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; border: 0; color: var(--label); text-align: left; cursor: pointer; }
+.byo-card > .icon:last-child { margin-left: auto; color: var(--label-2); }
+.byo-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--lime); color: var(--on-lime); }
+.byo-list { padding: 4px 0; }
+.byo-row { align-items: center; }
+@media (max-width: 899px) { .byo-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Mentoring list + shared review page ---------- */
+.mentorship-page section { display: grid; gap: 10px; margin-top: 18px; }
+.mentorship-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mentorship-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 0; color: var(--label); text-align: left; cursor: pointer; }
+.mentorship-invites { padding: 16px 0 4px; }
+.mentorship-invites > h2, .mentorship-invites > p { padding: 0 16px; }
+.mentorship-accept-error { display: grid; gap: 12px; justify-items: start; max-width: 560px; padding: 24px; }
+.review-page { display: grid; gap: 16px; }
+.review-back { justify-self: start; }
+.review-head { display: flex; align-items: center; gap: 16px; padding: 20px; flex-wrap: wrap; }
+.review-emoji { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 16px; background: color-mix(in srgb, var(--lime) 38%, var(--surface)); font-size: 28px; }
+.review-head-text { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.review-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.review-stat { display: grid; align-content: start; gap: 6px; padding: 16px; }
+.review-dots { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: 2px; }
+.review-dots span { aspect-ratio: 1; border-radius: 3px; background: var(--fill); }
+.review-dots span.on { background: color-mix(in srgb, var(--lime) 85%, #000); }
+.review-steps, .review-reviews { display: grid; gap: 12px; padding: 18px; }
+.review-step-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.review-step { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--fill-2); }
+.review-step.done .review-step-text .body-medium { color: var(--label-2); text-decoration: line-through; }
+.review-step.overdue { box-shadow: inset 3px 0 0 var(--error, #c4314b); }
+.review-step-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.review-step-due { flex: none; font: 600 12px/1.4 var(--font); color: var(--label-2); white-space: nowrap; }
+.review-step-due.overdue { color: var(--error, #c4314b); }
+.review-step-due.soon { color: #b26a00; }
+.review-step-due.done { color: var(--success, #1f8a4c); }
+.review-step-actions { display: flex; gap: 2px; }
+.review-step-edit { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.review-step-edit .field-control { flex: 1 1 160px; min-height: 38px; }
+.review-add-step { display: grid; grid-template-columns: minmax(0, 1fr) 180px auto; align-items: end; gap: 10px; margin-top: 4px; }
+.review-form { display: grid; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--separator); }
+.review-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.review-item { display: flex; gap: 12px; }
+.review-item-body { display: grid; gap: 4px; min-width: 0; }
+.review-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 899px) { .review-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 599px) {
+  .review-add-step { grid-template-columns: minmax(0, 1fr); }
+  .review-step { flex-wrap: wrap; }
+}

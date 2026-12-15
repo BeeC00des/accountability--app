@@ -29,7 +29,7 @@ const todoItemSchema = new mongoose.Schema({
   // Set when a Community expert added this step to the member's goal.
   addedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   addedByName: { type: String, trim: true, maxlength: 80 },
-  addedByRole: { type: String, enum: ['mentor', 'therapist', 'career_coach'] }
+  addedByRole: { type: String, enum: ['mentor', 'therapist', 'career_coach', 'accountability_buddy'] }
 }, { timestamps: true });
 
 const goalSchema = new mongoose.Schema({

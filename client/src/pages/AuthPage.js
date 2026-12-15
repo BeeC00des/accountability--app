@@ -11,8 +11,10 @@ export default function AuthPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const referralCode = (params.get('ref') || '').slice(0, 20);
+  const next = params.get('next');
+  const invitedEmail = (params.get('email') || '').slice(0, 254);
   const [mode, setMode] = useState(referralCode || params.get('mode') === 'register' ? 'register' : 'login');
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [form, setForm] = useState({ name: '', email: invitedEmail, password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -40,7 +42,7 @@ export default function AuthPage() {
     try {
       if (isRegister) await register(form.name.trim(), form.email.trim(), form.password, referralCode);
       else await login(form.email.trim(), form.password);
-      navigate('/board', { replace: true });
+      navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : '/board', { replace: true });
     } catch (submitError) {
       setFormError(apiError(submitError, 'Something went wrong. Please try again.'));
       setLoading(false);
@@ -57,6 +59,9 @@ export default function AuthPage() {
           <p className="body-medium text-variant">{isRegister ? 'Imagine your future, get inspired and act.' : 'to continue to doerstab'}</p>
         </div>
 
+        {next?.startsWith('/mentorship/accept') && (
+          <p className="referral-chip"><Icon name="handshake" filled />{isRegister ? 'Create your free account with the invited email to accept.' : 'Sign in with the invited email to accept — or create a free account.'}</p>
+        )}
         {isRegister && referralCode && (
           <p className="referral-chip"><Icon name="redeem" filled />Invited by a friend · you’ll be connected automatically</p>
         )}

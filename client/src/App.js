@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 // Global design system first, so page stylesheets (e.g. Landing.css) can override it.
 import './AppBase.css';
 import './App.css';
@@ -20,14 +20,22 @@ import Vision from './pages/Vision';
 import Compete from './pages/Compete';
 import Community from './pages/Community';
 import Expert from './pages/Expert';
+import { MentorshipAccept, MentorshipList, MentorshipReview } from './pages/Mentorship';
 import Landing from './pages/Landing';
 import Changelog from './pages/Changelog';
 import Privacy from './pages/Privacy';
 
+/** Where to go after signing in: a same-site path from ?next=, otherwise the board. */
+export const safeNext = value => (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/board');
+
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <Spinner label="Loading doerstab" />;
-  return user ? children : <Navigate to="/auth" replace />;
+  if (user) return children;
+  const next = `${location.pathname}${location.search}`;
+  const email = new URLSearchParams(location.search).get('email');
+  return <Navigate to={`/auth?next=${encodeURIComponent(next)}${email ? `&email=${encodeURIComponent(email)}` : ''}`} replace />;
 };
 
 /** `/` shows the marketing landing page to visitors and sends signed-in users straight to their board. */
@@ -39,8 +47,9 @@ const HomeRoute = () => {
 
 const PublicRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <Spinner label="Loading doerstab" />;
-  return user ? <Navigate to="/board" replace /> : children;
+  return user ? <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace /> : children;
 };
 
 export default function App() {
@@ -67,6 +76,9 @@ export default function App() {
               <Route path="compete" element={<Navigate to="/challenge" replace />} />
               <Route path="community" element={<Community />} />
               <Route path="expert" element={<Expert />} />
+              <Route path="mentorship" element={<MentorshipList />} />
+              <Route path="mentorship/accept" element={<MentorshipAccept />} />
+              <Route path="mentorship/:id" element={<MentorshipReview />} />
               <Route path="vision" element={<Navigate to="/board" replace />} />
               <Route path="profile" element={<Profile />} />
               {/* Legacy paths */}
