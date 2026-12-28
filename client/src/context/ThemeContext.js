@@ -71,6 +71,38 @@ export const paletteFor = (hex, mode) => {
   };
 };
 
+/* ---------- favicon ---------- */
+const FLAME = 'M262 92c10 56-14 90-44 122-30 33-62 66-62 122 0 68 54 118 100 118s100-50 100-118c0-46-22-82-44-106 2 30-8 50-24 58 4-40-10-104-26-196z';
+const FLAME_CORE = 'M256 300c-26 26-40 46-40 72 0 26 18 44 40 44s40-18 40-44c0-20-10-36-22-48 0 14-6 24-14 28 2-18-2-36-4-52z';
+
+/** Draws the keeptab flame on the brand colour and uses it as the tab icon (PNG, so every browser shows it). */
+const paintFavicon = hex => {
+  try {
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx || typeof Path2D === 'undefined') return;
+    ctx.scale(size / 512, size / 512);
+    const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+    gradient.addColorStop(0, mix(hex, '#ffffff', 0.4));
+    gradient.addColorStop(1, mix(hex, '#000000', 0.9));
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(0, 0, 512, 512, 112); else ctx.rect(0, 0, 512, 512);
+    ctx.fill();
+    ctx.fillStyle = readableOn(hex);
+    ctx.fill(new Path2D(FLAME));
+    ctx.fillStyle = mix(hex, '#ffffff', 0.22);
+    ctx.fill(new Path2D(FLAME_CORE));
+    const href = canvas.toDataURL('image/png');
+    document.querySelectorAll('link[rel="icon"]').forEach(link => link.remove());
+    const link = document.createElement('link');
+    link.rel = 'icon'; link.type = 'image/png'; link.sizes = '64x64'; link.href = href;
+    document.head.appendChild(link);
+  } catch { /* keep the static icon */ }
+};
+
 /* ---------- storage ---------- */
 const read = (key, fallback) => { try { return window.localStorage.getItem(key) || fallback; } catch { return fallback; } };
 const write = savePreference; // respects the visitor's storage consent
@@ -138,6 +170,9 @@ export const ThemeProvider = ({ children }) => {
     Object.entries(paletteFor(accentHex(accent), mode)).forEach(([name, value]) => root.style.setProperty(name, value));
     document.querySelectorAll('meta[name="theme-color"]').forEach(meta => meta.setAttribute('content', mode === 'dark' ? '#000000' : mix(accentHex(accent), '#ffffff', 0.62)));
   }, [accent, mode]);
+
+  // The browser tab icon follows the chosen colour.
+  useEffect(() => { paintFavicon(accentHex(accent)); }, [accent]);
 
   /** One click flips what you see right now (light ↔ dark), whatever the starting point. */
   const toggleTheme = useCallback(() => setTheme(mode === 'dark' ? 'light' : 'dark'), [mode]);
