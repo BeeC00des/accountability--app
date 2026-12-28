@@ -25,6 +25,7 @@ const analyticsRoutes = require('./routes/analytics');
 const feedbackRoutes = require('./routes/feedback');
 const pushRoutes = require('./routes/push');
 const { backfillActivities } = require('./services/activity');
+const { runMigrations } = require('./services/migrations');
 const { sendDailyReminders } = require('./services/reminderService');
 
 const app = express();
@@ -94,6 +95,7 @@ const connectToDatabase = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
     console.log('✅ MongoDB connected');
+    runMigrations().catch(error => console.error('Migrations failed:', error.message));
     // Count existing check-ins and finished steps toward streaks and XP (idempotent).
     backfillActivities()
       .then(added => { if (added) console.log(`✅ Streak history backfilled (${added} activities)`); })

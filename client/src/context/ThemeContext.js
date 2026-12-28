@@ -77,13 +77,23 @@ const write = savePreference; // respects the visitor's storage consent
 const systemMode = () => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
 const PENDING_KEY = 'accountable-accent-pending';
+const ACCENT_MIGRATED_KEY = 'accountable-accent-v2';
 const ThemeContext = createContext(null);
 
 export const ThemeProvider = ({ children }) => {
   const { user, updateUser } = useAuth();
   // Light by default for everyone; dark only if the visitor chose it. (An old stored 'system' counts as the default.)
   const [theme, setTheme] = useState(() => (read('accountable-theme', 'light') === 'dark' ? 'dark' : 'light'));
-  const [accent, setAccentState] = useState(() => read('accountable-accent', 'lavender'));
+  const [accent, setAccentState] = useState(() => {
+    const saved = read('accountable-accent', 'lavender');
+    // One-time move: lime was the old default, so a device still on it switches to Lavender.
+    if (saved === 'lime' && !read(ACCENT_MIGRATED_KEY, '')) {
+      write('accountable-accent', 'lavender');
+      write(ACCENT_MIGRATED_KEY, '1');
+      return 'lavender';
+    }
+    return saved;
+  });
   const [system, setSystem] = useState(systemMode);
   const mode = theme === 'system' ? system : theme;
 
