@@ -181,7 +181,7 @@ export default function GalleryDialog({ onClose, onAddMany }) {
               </>}
               {renderGrid(pins, heading)}
               {active.type === 'search' && pins.length > 0 && (provider === 'unsplash'
-                ? <p className="body-small text-variant gallery-credit">Photos from <a href="https://unsplash.com/?utm_source=doerstab&amp;utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a>. Hover a photo to see its photographer.</p>
+                ? <p className="body-small text-variant gallery-credit">Photos from <a href="https://unsplash.com/?utm_source=keeptab&amp;utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a>. Hover a photo to see its photographer.</p>
                 : provider === 'pexels'
                 ? <p className="body-small text-variant gallery-credit">Photos provided by <a href="https://www.pexels.com" target="_blank" rel="noreferrer">Pexels</a></p>
                 : <p className="body-small text-variant gallery-credit">Openly licensed photos via Openverse</p>)}

@@ -31,7 +31,7 @@ export const safeNext = value => (typeof value === 'string' && value.startsWith(
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <Spinner label="Loading doerstab" />;
+  if (loading) return <Spinner label="Loading keeptab" />;
   if (user) return children;
   const next = `${location.pathname}${location.search}`;
   const email = new URLSearchParams(location.search).get('email');
@@ -41,14 +41,14 @@ const ProtectedRoute = ({ children }) => {
 /** `/` shows the marketing landing page to visitors and sends signed-in users straight to their board. */
 const HomeRoute = () => {
   const { user, loading } = useAuth();
-  if (loading) return <Spinner label="Loading doerstab" />;
+  if (loading) return <Spinner label="Loading keeptab" />;
   return user ? <Navigate to="/board" replace /> : <Landing />;
 };
 
 const PublicRoute = ({ children }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <Spinner label="Loading doerstab" />;
+  if (loading) return <Spinner label="Loading keeptab" />;
   return user ? <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace /> : children;
 };
 

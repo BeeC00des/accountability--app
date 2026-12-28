@@ -46,7 +46,7 @@ const notify = async ({ from, to, message, subject, heading, lead, button, path 
   sendMail({
     to: to.email,
     subject,
-    text: `Hi ${to.name},\n\n${lead}\n\n${button}: ${link}\n\n— doerstab`,
+    text: `Hi ${to.name},\n\n${lead}\n\n${button}: ${link}\n\n— keeptab`,
     html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px"><h2 style="margin:0 0 12px">${escape(heading)}</h2>
       <p style="margin:0 0 20px">Hi ${escape(to.name)}, ${escape(lead)}</p>
       <p style="margin:0"><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">${escape(button)}</a></p></div>`
@@ -135,7 +135,7 @@ router.post('/connect', requirePremium, [body('expertId').custom(isObjectId), bo
     await ExpertConnection.create({ member: req.user._id, expert: expert._id, category: req.body.category });
     await notify({
       from: req.user, to: expert,
-      message: `👋 ${req.user.name} chose you as their ${CATEGORY_LABEL[req.body.category]} on doerstab.`,
+      message: `👋 ${req.user.name} chose you as their ${CATEGORY_LABEL[req.body.category]} on keeptab.`,
       subject: `${req.user.name} chose you as their ${CATEGORY_LABEL[req.body.category]}`,
       heading: 'You have a new member',
       lead: `${req.user.name} chose you as their ${CATEGORY_LABEL[req.body.category]}. You can now see their goals and daily progress, and add steps to help them get there.`,
@@ -227,7 +227,7 @@ router.post('/bookings/:id/cancel', requireObjectIds('id'), async (req, res) => 
         subject: `Session cancelled by ${req.user.name}`,
         heading: 'Session cancelled',
         lead: `${req.user.name} cancelled the session on ${when(booking.start, other.timezone)}.`,
-        button: 'Open doerstab', path: other.role === 'expert' ? '/expert' : '/community'
+        button: 'Open keeptab', path: other.role === 'expert' ? '/expert' : '/community'
       });
     }
     res.json({ message: 'Session cancelled.' });

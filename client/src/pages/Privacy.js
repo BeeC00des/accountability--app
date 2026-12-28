@@ -32,7 +32,7 @@ const SECTIONS = [
     'To request a copy of your data or to delete your account, send us a message through Share feedback and we’ll take care of it.'
   ]],
   ['Children', [
-    'doerstab isn’t intended for children under 13.'
+    'keeptab isn’t intended for children under 13.'
   ]]
 ];
 

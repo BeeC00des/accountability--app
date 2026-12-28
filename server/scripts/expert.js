@@ -60,9 +60,9 @@ const site = (process.env.CLIENT_URL || 'http://localhost:3000').split(',')[0].t
 
     const mail = await sendMail({
       to: user.email,
-      subject: 'You’re invited to be a doerstab Community expert',
-      text: `Hi ${user.name},\n\nYou've been added as a doerstab Community expert (${categories.join(', ').replace('career_coach', 'career coach')}).\n${link ? `Set your password (link valid 7 days): ${link}\n` : `Sign in at ${site}/auth\n`}\nThen open your expert dashboard to set your availability and call link.\n\n— doerstab`,
-      html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px"><h2 style="margin:0 0 12px">Welcome to the doerstab Community</h2>
+      subject: 'You’re invited to be a keeptab Community expert',
+      text: `Hi ${user.name},\n\nYou've been added as a keeptab Community expert (${categories.join(', ').replace('career_coach', 'career coach')}).\n${link ? `Set your password (link valid 7 days): ${link}\n` : `Sign in at ${site}/auth\n`}\nThen open your expert dashboard to set your availability and call link.\n\n— keeptab`,
+      html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px"><h2 style="margin:0 0 12px">Welcome to the keeptab Community</h2>
         <p style="margin:0 0 16px">Hi ${escape(user.name)}, you've been added as a Community expert (${escape(categories.join(', ').replace('career_coach', 'career coach'))}).</p>
         <p style="margin:0 0 20px"><a href="${link || `${site}/auth`}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">${link ? 'Set your password' : 'Sign in'}</a></p>
         <p style="margin:0;color:#777;font-size:13px">Then open your expert dashboard to set your availability and video-call link.</p></div>`

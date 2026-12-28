@@ -1,6 +1,6 @@
 {
-  "name": "doerstab",
-  "short_name": "doerstab",
+  "name": "keeptab",
+  "short_name": "keeptab",
   "description": "Imagine your future, get inspired and act — with friends who keep you going.",
   "id": "/",
   "start_url": "/today?source=pwa",

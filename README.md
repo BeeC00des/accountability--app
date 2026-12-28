@@ -1,8 +1,8 @@
-# 🔥 doerstab
+# 🔥 keeptab
 
 **Imagine your future, get inspired and act — with friends who keep you going.**
 
-doerstab helps people turn the life they picture into small daily steps, and stay consistent with a little help from their friends.
+keeptab helps people turn the life they picture into small daily steps, and stay consistent with a little help from their friends.
 
 ## What you can do
 
@@ -13,7 +13,7 @@ doerstab helps people turn the life they picture into small daily steps, and sta
 
 ## Status
 
-doerstab is a private project in active development. Access is by invitation while we test.
+keeptab is a private project in active development. Access is by invitation while we test.
 
 ## Getting started (team members only)
 
@@ -22,6 +22,6 @@ doerstab is a private project in active development. Access is by invitation whi
 
 ## Licence
 
-Copyright © 2026 doerstab. All rights reserved.
+Copyright © 2026 keeptab. All rights reserved.
 
 This code is proprietary and confidential. No part of it may be copied, modified, distributed or used without written permission from the owner.

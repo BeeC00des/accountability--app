@@ -17,12 +17,12 @@ const emailFriend = ({ to, subject, heading, lead, button, path }) => {
   sendMail({
     to: to.email,
     subject,
-    text: `Hi ${to.name},\n\n${lead}\n\n${button}: ${link}\n\n— doerstab`,
+    text: `Hi ${to.name},\n\n${lead}\n\n${button}: ${link}\n\n— keeptab`,
     html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px">
       <h2 style="margin:0 0 12px">${escape(heading)}</h2>
       <p style="margin:0 0 20px">Hi ${escape(to.name)}, ${escape(lead)}</p>
       <p style="margin:0 0 20px"><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">${escape(button)}</a></p>
-      <p style="margin:0;color:#777;font-size:13px">You get these emails because notifications are on. Turn them off in your doerstab profile.</p></div>`
+      <p style="margin:0;color:#777;font-size:13px">You get these emails because notifications are on. Turn them off in your keeptab profile.</p></div>`
   }).then(result => { if (!result.sent) console.warn(`Friend email not sent (${result.reason})`); });
 };
 
@@ -152,7 +152,7 @@ router.post('/request/:userId', requireObjectIds('userId'), async (req, res) => 
       to: targetUser,
       subject: `${currentUser.name} wants to be your accountability partner`,
       heading: 'New friend request',
-      lead: `${currentUser.name} wants to be your accountability partner on doerstab. Accept to cheer each other on and see each other's shared goals.`,
+      lead: `${currentUser.name} wants to be your accountability partner on keeptab. Accept to cheer each other on and see each other's shared goals.`,
       button: 'See the request',
       path: '/friends?tab=requests'
     });

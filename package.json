@@ -1,7 +1,7 @@
 {
-  "name": "accountability-app",
+  "name": "keeptab",
   "version": "1.0.0",
-  "description": "doerstab",
+  "description": "keeptab",
   "scripts": {
     "install:all": "npm install --prefix server && npm install --prefix client",
     "dev": "concurrently \"npm run dev --prefix server\" \"npm start --prefix client\"",

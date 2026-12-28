@@ -68,7 +68,7 @@ const LEADERS = [
 ];
 
 const FAQ = [
-  { q: 'Is doerstab free?', a: 'Yes. Vision boards, goals, streaks, friends and challenges are all free.' },
+  { q: 'Is keeptab free?', a: 'Yes. Vision boards, goals, streaks, friends and challenges are all free.' },
   { q: 'Do I need a Pinterest account?', a: 'No. Browse the featured gallery, paste any public pin link or upload your own pictures. If you do use Pinterest, you can add your own public boards too.' },
   { q: 'How do streaks work?', a: 'Finish at least one step or one check-in on a given day and that day counts. Your streak is the number of days in a row you’ve shown up.' },
   { q: 'Can I print my vision board or use it as a wallpaper?', a: 'Yes. Download a 300 dpi A4 print, a 4K desktop wallpaper, or a lock screen for your phone or tablet in one tap.' },
@@ -90,7 +90,7 @@ function Phone({ children, className = '', dark = false }) {
 
 const PhoneAppBar = () => (
   <div className="lt-appbar">
-    <span className="lt-appbar-brand"><span className="lt-ring" />doerstab</span>
+    <span className="lt-appbar-brand"><span className="lt-ring" />keeptab</span>
     <Icon name="notifications" />
   </div>
 );
@@ -107,11 +107,11 @@ function WebAppMock({ year }) {
     <div className="lt-browser">
       <div className="lt-browser-bar">
         <span className="lt-browser-dots"><span /><span /><span /></span>
-        <span className="lt-browser-url"><Icon name="lock" />doerstab.app/today</span>
+        <span className="lt-browser-url"><Icon name="lock" />keeptab.app/today</span>
       </div>
       <div className="lt-web">
         <aside className="lt-web-side">
-          <span className="lt-web-brand"><span className="lt-web-mark"><Icon name="local_fire_department" filled /></span>doerstab</span>
+          <span className="lt-web-brand"><span className="lt-web-mark"><Icon name="local_fire_department" filled /></span>keeptab</span>
           <span className="lt-web-cta"><Icon name="add" />Add vision board</span>
           {nav.map(([icon, label]) => (
             <span key={label} className={`lt-web-nav${label === 'Today' ? ' on' : ''}`}><Icon name={icon} filled={label === 'Today'} />{label}</span>
@@ -294,7 +294,7 @@ export default function Landing() {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = 'doerstab — Imagine your future, get inspired and act';
+    document.title = 'keeptab — Imagine your future, get inspired and act';
     return () => { document.title = previous; };
   }, []);
 
@@ -339,9 +339,9 @@ export default function Landing() {
       {/* Floating pill navigation */}
       <header className="landing-header">
         <div className="landing-container landing-header-inner">
-          <a href="#top" className="landing-brand" aria-label="doerstab home">
+          <a href="#top" className="landing-brand" aria-label="keeptab home">
             <span className="brand-mark" aria-hidden="true"><Icon name="local_fire_department" filled /></span>
-            <span className="title-medium">doerstab</span>
+            <span className="title-medium">keeptab</span>
           </a>
           <nav className="landing-nav" aria-label="Main">
             {NAV.map(item => <a key={item.href} href={item.href} className="landing-nav-link">{item.label}</a>)}
@@ -515,7 +515,7 @@ export default function Landing() {
           <div className="landing-container lt-center">
             <Eyebrow>Built for</Eyebrow>
             <Title id="people-heading" lead="Every kind of" accent="goal." />
-            <p className="lt-sub">A few examples of how people use doerstab. Tap a face to read their story.</p>
+            <p className="lt-sub">A few examples of how people use keeptab. Tap a face to read their story.</p>
           </div>
           <div className="landing-container lt-people-stage">
             <div className="lt-people-picks" role="group" aria-label="Choose an example">

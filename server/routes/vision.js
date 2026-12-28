@@ -652,7 +652,7 @@ const findPexels = async (phrase, fresh) => {
 
 /* ---------- Unsplash (UNSPLASH_ACCESS_KEY): high-quality photos of real people, ranked by relevance ---------- */
 const UNSPLASH = 'https://api.unsplash.com/search/photos';
-const UTM = 'utm_source=doerstab&utm_medium=referral';
+const UTM = 'utm_source=keeptab&utm_medium=referral';
 const unsplashAt = (photo, width) => `${photo.urls.raw}&w=${width}&q=80&auto=format&fit=max`;
 const unsplashSearch = (q, page) => {
   const key = `unsplash|${q.toLowerCase()}|${page}`;
@@ -767,7 +767,7 @@ if (process.env.NODE_ENV === 'production' || process.env.OPENVERSE_CLIENT_ID) {
 
 // GET /api/vision/proxy?url=https://i.pinimg.com/... - Same-origin copy so the browser can export the board to PNG
 // Openverse sits behind a firewall that blocks look-alike browser user agents from servers, so it gets an honest one.
-const APP_UA = 'doerstab/1.0 (vision board export)';
+const APP_UA = 'keeptab/1.0 (vision board export)';
 const PROXY_CACHE = new Map(); // url -> { type, buffer, at }: small LRU so reopening the studio is instant
 const PROXY_CACHE_MAX = 200;
 const PROXY_CACHE_MS = 6 * 60 * 60 * 1000;

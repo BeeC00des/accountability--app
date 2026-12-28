@@ -64,7 +64,7 @@ export default function FeedbackPopup() {
               <span className="app-feedback-icon" aria-hidden="true"><Icon name="chat_bubble" filled /></span>
               <div>
                 <h2 id="app-feedback-title" className="title-medium">Share feedback</h2>
-                <p className="body-small text-variant">Ideas, problems or praise — it all helps us make doerstab better.</p>
+                <p className="body-small text-variant">Ideas, problems or praise — it all helps us make keeptab better.</p>
               </div>
               <button type="button" className="icon-btn state-layer" onClick={close} aria-label="Close feedback"><Icon name="close" /></button>
             </header>
@@ -77,7 +77,7 @@ export default function FeedbackPopup() {
               ))}
             </div>
             <div ref={textRef}>
-              <TextField as="textarea" rows={5} label="Your feedback" value={message} onChange={event => { setMessage(event.target.value); setError(''); }} maxLength={2000} counter={`${message.length}/2000`} placeholder="What would make doerstab better for you?" />
+              <TextField as="textarea" rows={5} label="Your feedback" value={message} onChange={event => { setMessage(event.target.value); setError(''); }} maxLength={2000} counter={`${message.length}/2000`} placeholder="What would make keeptab better for you?" />
             </div>
             {user?.email && <p className="body-small text-variant app-feedback-reply"><Icon name="mail" size="16" />We’ll reply to {user.email} if needed.</p>}
             <div className="app-feedback-actions">

@@ -27,11 +27,11 @@ const fulfil = async (payment, { chargeId } = {}) => {
   await user.save();
   await Payment.updateOne({ _id: payment._id }, { accessUntil: user.premiumUntil });
   const until = user.premiumUntil.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  await Reminder.create({ from: user._id, to: user._id, type: 'system', message: `🎉 Welcome to the doerstab Community! Your membership runs until ${until}.` }).catch(() => {});
+  await Reminder.create({ from: user._id, to: user._id, type: 'system', message: `🎉 Welcome to the keeptab Community! Your membership runs until ${until}.` }).catch(() => {});
   sendMail({
     to: user.email,
-    subject: 'Welcome to the doerstab Community',
-    text: `Hi ${user.name},\n\nYour payment of ₦${Number(PRICE_NGN).toLocaleString('en-NG')} was received. Your Community membership runs until ${until}.\n\nChoose your mentor, therapist and career coach: ${siteUrl('/community')}\n\n— doerstab`,
+    subject: 'Welcome to the keeptab Community',
+    text: `Hi ${user.name},\n\nYour payment of ₦${Number(PRICE_NGN).toLocaleString('en-NG')} was received. Your Community membership runs until ${until}.\n\nChoose your mentor, therapist and career coach: ${siteUrl('/community')}\n\n— keeptab`,
     html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px"><h2 style="margin:0 0 12px">Welcome to the Community 🎉</h2>
       <p style="margin:0 0 16px">Hi ${escape(user.name)}, your payment of ₦${Number(PRICE_NGN).toLocaleString('en-NG')} was received. Your membership runs until <strong>${escape(until)}</strong>.</p>
       <p style="margin:0 0 20px"><a href="${siteUrl('/community')}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">Choose your experts</a></p></div>`

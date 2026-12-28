@@ -19,9 +19,9 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 7d
-      - key: CLIENT_URL # your Vercel address, e.g. https://accountable.vercel.app (no trailing slash)
+      - key: CLIENT_URL # your Vercel address, e.g. https://keeptab.vercel.app (no trailing slash)
         sync: false
-      - key: API_PUBLIC_URL # this service's address, e.g. https://accountable-api.onrender.com
+      - key: API_PUBLIC_URL # this service's address, e.g. https://keeptab-api.onrender.com
         sync: false
       - key: ADMIN_EMAIL
         sync: false

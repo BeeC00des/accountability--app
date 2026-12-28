@@ -42,7 +42,7 @@ function FeedbackDialog({ onClose }) {
       onSubmit={submit}
       icon="chat_bubble"
       title="Message support"
-      description="Message the support team for help or guidance about the app. It all helps us make doerstab better."
+      description="Message the support team for help or guidance about the app. It all helps us make keeptab better."
       onClose={onClose}
       busy={busy}
       actions={<>
@@ -58,7 +58,7 @@ function FeedbackDialog({ onClose }) {
           </button>
         ))}
       </div>
-      <TextField as="textarea" rows={4} label="Your message" value={form.message} onChange={event => set('message', event.target.value)} maxLength={2000} counter={`${form.message.length}/2000`} placeholder="How can we help? Ask a question or tell us what would make doerstab better." data-autofocus />
+      <TextField as="textarea" rows={4} label="Your message" value={form.message} onChange={event => set('message', event.target.value)} maxLength={2000} counter={`${form.message.length}/2000`} placeholder="How can we help? Ask a question or tell us what would make keeptab better." data-autofocus />
       <TextField label="Email (optional)" type="email" value={form.email} onChange={event => set('email', event.target.value)} autoComplete="email" help="Only if you’d like a reply." />
     </Dialog>
   );
@@ -76,7 +76,7 @@ function ConsentDialog({ onClose }) {
     <Dialog
       icon="cookie"
       title="Consent preferences"
-      description="doerstab doesn’t use ads or third-party trackers. Here’s what we store in your browser."
+      description="keeptab doesn’t use ads or third-party trackers. Here’s what we store in your browser."
       onClose={onClose}
       actions={<>
         <button type="button" className="btn btn-text state-layer" onClick={onClose}>Cancel</button>
@@ -111,14 +111,14 @@ export default function SiteFooter() {
 
   return (
     <footer className="landing-footer">
-      <Link to="/" className="landing-wordmark" aria-label="doerstab home">doers<span>tab</span></Link>
+      <Link to="/" className="landing-wordmark" aria-label="keeptab home">keep<span>tab</span></Link>
       <p className="landing-footer-tagline">Growing is easier when someone’s cheering you on.</p>
       <nav className="landing-footer-nav landing-footer-legal" aria-label="Legal">
         <Link to="/changelog">Changelog</Link>
         <Link to="/privacy">Privacy Policy</Link>
         <button type="button" className="footer-link-btn" onClick={() => setDialog('consent')}>Consent Preferences</button>
       </nav>
-      <p className="landing-footer-copy">© {new Date().getFullYear()} doerstab</p>
+      <p className="landing-footer-copy">© {new Date().getFullYear()} keeptab</p>
 
       <div className="accent-pill" role="radiogroup" aria-label="Accent color">
         <span className="accent-pill-label" aria-hidden="true">Accent</span>

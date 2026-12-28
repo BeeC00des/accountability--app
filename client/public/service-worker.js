@@ -1,6 +1,6 @@
-/* doerstab service worker: installable app + works offline for the app shell.
+/* keeptab service worker: installable app + works offline for the app shell.
    API calls always go to the network (they're on another origin and never cached). */
-const VERSION = 'doerstab-v1';
+const VERSION = 'keeptab-v1';
 const SHELL = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png', '/favicon-32.png'];
 
 self.addEventListener('install', event => {

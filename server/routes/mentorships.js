@@ -32,7 +32,7 @@ const when = date => new Date(date).toLocaleDateString('en-GB', { day: 'numeric'
 const emailTo = ({ to, name, subject, heading, lead, button, path }) => sendMail({
   to,
   subject,
-  text: `Hi ${name || 'there'},\n\n${lead}\n\n${button}: ${siteUrl(path)}\n\n— doerstab`,
+  text: `Hi ${name || 'there'},\n\n${lead}\n\n${button}: ${siteUrl(path)}\n\n— keeptab`,
   html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px"><h2 style="margin:0 0 12px">${escape(heading)}</h2>
     <p style="margin:0 0 20px">Hi ${escape(name || 'there')}, ${escape(lead)}</p>
     <p style="margin:0"><a href="${siteUrl(path)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">${escape(button)}</a></p></div>`
@@ -120,7 +120,7 @@ router.post('/', requirePremium, [
     const path = `/mentorship/accept?token=${token}&email=${encodeURIComponent(mentorEmail)}`;
     const mail = await emailTo({
       to: mentorEmail, name: existing?.name,
-      subject: `${req.user.name} invited you to be their ${label} on doerstab`,
+      subject: `${req.user.name} invited you to be their ${label} on keeptab`,
       heading: `You’re invited to be ${article(role)} ${label}`,
       lead: `${req.user.name} is working towards “${goal.title}” and would like you as their ${label}. Accept to add the steps to get there (with dates), follow their progress, and leave reviews. ${existing ? 'Sign in with this email to accept.' : 'Create a free account with this email to accept.'}`,
       button: 'Accept and add steps', path
