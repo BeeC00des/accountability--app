@@ -1349,3 +1349,11 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
 @media (max-width: 699px) {
   .today-row, .today-row.no-plan { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Gallery: download check before adding */
+.gallery-pin.checking .gallery-pin-check { border-color: #fff; background: rgb(0 0 0 / .45); color: #fff; }
+.gallery-pin.checking .gallery-pin-check .icon { animation: spin 1s linear infinite; }
+.gallery-pin.unavailable img { filter: grayscale(1) brightness(.55); }
+.gallery-pin-unavailable { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; padding: 8px; color: #fff; font: 600 13px/1.2 var(--font); text-align: center; }
+.gallery-pin-unavailable small { font-weight: 400; font-size: 11px; opacity: .85; }
+@keyframes spin { to { transform: rotate(360deg); } }

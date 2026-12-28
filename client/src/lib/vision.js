@@ -79,13 +79,19 @@ export const resizeUpload = file => new Promise((resolve, reject) => {
   image.src = url;
 });
 
-const loadImage = src => new Promise((resolve, reject) => {
+/** Loads an image; `cors` asks the host for permission to draw it into a downloadable canvas. */
+const loadImage = (src, { cors = false, timeout = 25000 } = {}) => new Promise((resolve, reject) => {
   const image = new Image();
-  image.onload = () => resolve(image);
-  image.onerror = reject;
+  if (cors) image.crossOrigin = 'anonymous';
+  const timer = setTimeout(() => { image.src = ''; reject(new Error('timeout')); }, timeout);
+  image.onload = () => { clearTimeout(timer); resolve(image); };
+  image.onerror = error => { clearTimeout(timer); reject(error); };
   image.src = src;
 });
 
+// Unsplash, Pexels and Openverse allow downloads straight from the browser (CORS), so they skip our server.
+const CORS_HOSTS = /^https:\/\/(?:images\.unsplash\.com|images\.pexels\.com|api\.openverse\.org)\//;
+export const corsReady = url => typeof url === 'string' && CORS_HOSTS.test(url);
 /** On-screen tiles use Openverse's smaller copy (about half the bytes); exports still use the full one. */
 export const previewUrl = url => {
   if (typeof url !== 'string') return url;
@@ -105,14 +111,50 @@ const loadItemImage = item => {
   }
   return IMAGE_CACHE.get(item.imageUrl);
 };
+/** Copies of the same picture to try, best first: full size, then a smaller one that is lighter to fetch. */
+const variants = url => {
+  if (url.startsWith('https://api.openverse.org/')) return [url, url.replace(/\?full_size=true$/i, '')];
+  if (url.startsWith('https://images.unsplash.com/') || url.startsWith('https://images.pexels.com/')) return [url, url.replace(/([?&]w=)\d+/, '$11080')];
+  if (url.startsWith('https://i.pinimg.com/')) return [url, url.replace(/\/(?:\d+x(?:\d+)?|originals)\//, '/474x/')];
+  return [url];
+};
+
+const viaProxy = async url => {
+  const response = await API.get('/vision/proxy', { params: { url }, responseType: 'blob', timeout: 30000 });
+  const image = await loadImage(URL.createObjectURL(response.data)); // object URL kept: the image is reused from the cache
+  return image;
+};
+
+/**
+ * Every way to get a printable copy, tried in order until one works: straight from the photo site
+ * (when it allows it), then through our server, then the smaller copy the same two ways.
+ */
 const fetchItemImage = async item => {
   if (item.imageUrl.startsWith('data:')) return loadImage(item.imageUrl);
-  const response = await API.get('/vision/proxy', { params: { url: item.imageUrl }, responseType: 'blob' });
-  const objectUrl = URL.createObjectURL(response.data);
-  const image = await loadImage(objectUrl);
-  await image.decode?.().catch(() => {});
-  return image; // object URL is kept: the decoded image is reused from the cache
+  const attempts = [];
+  variants(item.imageUrl).forEach(url => {
+    if (corsReady(url)) attempts.push(() => loadImage(url, { cors: true }));
+    attempts.push(() => viaProxy(url));
+  });
+  let lastError;
+  for (const attempt of attempts) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const image = await attempt();
+      await image.decode?.().catch(() => {});
+      return image;
+    } catch (error) { lastError = error; }
+  }
+  throw lastError || new Error('unavailable');
 };
+
+/**
+ * Can this picture go into a downloadable or printable board? Fetches it the same way the export does,
+ * so a picture that passes here is already loaded and ready when the board is downloaded.
+ */
+export const checkDownloadable = imageUrl => (typeof imageUrl === 'string' && imageUrl.startsWith('data:')
+  ? Promise.resolve(true)
+  : loadItemImage({ imageUrl }).then(() => true, () => false));
 
 /* ---------- Collage renderer ---------- */
 const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif';

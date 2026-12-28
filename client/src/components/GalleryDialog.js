@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { API } from '../context/AuthContext';
 import { Dialog, Icon, Spinner } from './ui';
 import { apiError, plural } from '../lib/format';
+import { checkDownloadable } from '../lib/vision';
 
 // [label, search words that return the best inspiration photos, icon]
 const TOPICS = [
@@ -78,15 +79,35 @@ export default function GalleryDialog({ onClose, onAddMany }) {
   const searchFor = value => { setQueryText(value); choose({ type: 'search', value, label: value }); };
   const newImages = () => { setActive(current => ({ ...current, fresh: true })); setRound(count => count + 1); };
 
-  const toggle = pin => setSelected(current => {
-    const next = new Map(current);
-    if (next.has(pin.key)) next.delete(pin.key); else next.set(pin.key, pin);
-    return next;
-  });
+  // Each picture is checked when it's selected: only pictures that can be downloaded and printed are added.
+  const [checks, setChecks] = useState(() => new Map()); // key -> 'checking' | 'ok' | 'failed'
+  const setCheck = (key, value) => setChecks(current => new Map(current).set(key, value));
+  const check = pin => {
+    if (checks.get(pin.key) === 'ok' || checks.get(pin.key) === 'checking') return;
+    setCheck(pin.key, 'checking');
+    checkDownloadable(pin.imageUrl).then(ok => {
+      setCheck(pin.key, ok ? 'ok' : 'failed');
+      if (!ok) setSelected(current => { const next = new Map(current); next.delete(pin.key); return next; });
+    });
+  };
+
+  const toggle = pin => {
+    if (checks.get(pin.key) === 'failed') { check(pin); return; } // tap again to retry an unavailable picture
+    const selecting = !selected.has(pin.key);
+    setSelected(current => {
+      const next = new Map(current);
+      if (next.has(pin.key)) next.delete(pin.key); else next.set(pin.key, pin);
+      return next;
+    });
+    if (selecting) check(pin);
+  };
+  const pendingChecks = [...selected.keys()].filter(key => checks.get(key) === 'checking').length;
+  const failedCount = [...checks.values()].filter(value => value === 'failed').length;
 
   const addSelected = async () => {
     setAdding(true);
-    const added = await onAddMany([...selected.values()].map(pin => {
+    const ready = [...selected.values()].filter(pin => checks.get(pin.key) === 'ok');
+    const added = await onAddMany(ready.map(pin => {
       if (pin.source === 'unsplash') return { type: 'image', source: 'unsplash', imageUrl: pin.imageUrl, sourceUrl: pin.sourceUrl, downloadLocation: pin.downloadLocation, width: pin.width, height: pin.height, topic: pin.topic };
       if (pin.source === 'pexels') return { type: 'image', source: 'pexels', imageUrl: pin.imageUrl, sourceUrl: pin.sourceUrl, width: pin.width, height: pin.height, topic: pin.topic };
       if (pin.source === 'openverse') return { type: 'image', source: 'openverse', imageUrl: pin.imageUrl, width: pin.width, height: pin.height, topic: pin.topic };
@@ -100,9 +121,10 @@ export default function GalleryDialog({ onClose, onAddMany }) {
     <ul className="gallery-grid" role="list">
       {list.map((pin, index) => {
         const isSelected = selected.has(pin.key);
+        const status = checks.get(pin.key);
         return (
           <li key={pin.key}>
-            <button type="button" className={`gallery-pin${isSelected ? ' selected' : ''}`} onClick={() => toggle(pin)} aria-pressed={isSelected} aria-label={pin.title || `${label} image`} title={pin.credit && pin.source !== 'pinterest' ? `Photo by ${pin.credit}` : undefined}>
+            <button type="button" className={`gallery-pin${isSelected ? ' selected' : ''}${status === 'failed' ? ' unavailable' : ''}${status === 'checking' ? ' checking' : ''}`} onClick={() => toggle(pin)} aria-pressed={isSelected} aria-label={pin.title || `${label} image`} title={pin.credit && pin.source !== 'pinterest' ? `Photo by ${pin.credit}` : undefined}>
               <img
                 src={pin.thumbUrl}
                 alt=""
@@ -110,7 +132,8 @@ export default function GalleryDialog({ onClose, onAddMany }) {
                 fetchpriority={index < 4 ? 'high' : 'auto'}
                 decoding="async"
               />
-              <span className="gallery-pin-check" aria-hidden="true"><Icon name="check" /></span>
+              <span className="gallery-pin-check" aria-hidden="true"><Icon name={status === 'checking' ? 'progress_activity' : 'check'} /></span>
+              {status === 'failed' && <span className="gallery-pin-unavailable"><Icon name="cloud_off" size="18" />Can’t download<small>Tap to retry</small></span>}
             </button>
           </li>
         );
@@ -130,10 +153,15 @@ export default function GalleryDialog({ onClose, onAddMany }) {
       onClose={onClose}
       busy={adding}
       actions={<>
-        <span className="body-small text-variant gallery-count">{selected.size ? `${plural(selected.size, 'image')} selected` : 'Tap images to select'}</span>
+        <span className="body-small text-variant gallery-count">
+          {pendingChecks ? `Checking ${plural(pendingChecks, 'image')} can be downloaded…`
+            : selected.size ? `${plural(selected.size, 'image')} selected · ready to download and print`
+            : failedCount ? `${plural(failedCount, 'image')} can’t be downloaded, so ${failedCount === 1 ? 'it' : 'they'} won’t be added`
+            : 'Tap images to select'}
+        </span>
         <span className="spacer" />
         <button type="button" className="btn btn-text state-layer" onClick={onClose} disabled={adding}>Close</button>
-        <button type="button" className="btn btn-filled state-layer" onClick={addSelected} disabled={!selected.size || adding}><Icon name="add" />{adding ? 'Adding…' : selected.size ? `Add ${selected.size} to board` : 'Add to board'}</button>
+        <button type="button" className="btn btn-filled state-layer" onClick={addSelected} disabled={!selected.size || adding || pendingChecks > 0}><Icon name="add" />{adding ? 'Adding…' : pendingChecks ? 'Checking…' : selected.size ? `Add ${selected.size} to board` : 'Add to board'}</button>
       </>}
     >
       <form className="gallery-search" onSubmit={search} role="search">

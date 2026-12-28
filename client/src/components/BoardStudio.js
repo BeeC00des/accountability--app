@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { accentHex, useTheme } from '../context/ThemeContext';
 import { savePreference } from '../lib/consent';
 import { plural } from '../lib/format';
-import { COLLAGE_SIZES, LAYOUTS, autoLayout, canvasToBlob, capSize, deviceScreenSize, downloadBlob, isPhoneScreen, loadBoardImages, previewUrl, renderComposition, wordColor } from '../lib/vision';
+import { COLLAGE_SIZES, LAYOUTS, autoLayout, canvasToBlob, capSize, deviceScreenSize, downloadBlob, isPhoneScreen, corsReady, loadBoardImages, previewUrl, renderComposition, wordColor } from '../lib/vision';
 import { Dialog, Icon, Spinner } from './ui';
 
 // v2: no title band and no black wall, so older saved arrangements start fresh.
@@ -73,11 +73,14 @@ export default function BoardStudio({ board, onClose }) {
   const rects = layouts[sizeValue];
   const arrange = (layoutSeed, opts = options) => autoLayout({ items, size, images, layout: opts.layout, spacing: opts.spacing, seed: layoutSeed });
 
+  const [retrying, setRetrying] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    loadBoardImages(items).then(loaded => { if (alive) setImages(loaded); });
+    loadBoardImages(items).then(loaded => { if (alive) { setImages(loaded); setRetrying(false); } });
     return () => { alive = false; };
-  }, [items]);
+  }, [items, attempt]);
+  const retryImages = () => { setRetrying(true); setAttempt(count => count + 1); };
 
   // First open for this size (or new items since last time): start from the auto mosaic.
   useEffect(() => {
@@ -232,7 +235,11 @@ export default function BoardStudio({ board, onClose }) {
       onClose={onClose}
       busy={busy}
       actions={<>
-        {missing > 0 && <span className="body-small text-error studio-missing">{plural(missing, 'image')} couldn’t load and will download blank.</span>}
+        {missing > 0 && (
+          <span className="body-small text-error studio-missing">
+            {retrying ? 'Trying again…' : <>{plural(missing, 'image')} couldn’t be prepared for download. <button type="button" className="link-button" onClick={retryImages}>Try again</button></>}
+          </span>
+        )}
         <span className="spacer" />
         <button type="button" className="btn btn-text state-layer" onClick={onClose} disabled={busy}>Close</button>
         <button type="button" className="btn btn-outlined state-layer" onClick={download} disabled={!rects || !images || busy}><Icon name="download" />Download</button>
@@ -271,7 +278,7 @@ export default function BoardStudio({ board, onClose }) {
                     onFocus={() => setSelected(rect.id)}
                     onKeyDown={event => onTileKey(event, rect.id)}
                   >
-                    {item.type === 'text' ? <span>{item.text}</span> : <img src={previewUrl(item.imageUrl)} alt="" draggable="false" decoding="async" />}
+                    {item.type === 'text' ? <span>{item.text}</span> : <img src={previewUrl(item.imageUrl)} alt="" draggable="false" decoding="async" {...(corsReady(item.imageUrl) ? { crossOrigin: 'anonymous' } : {})} />}
                     {isSelected && <span className="studio-handle" onPointerDown={event => startDrag(event, rect.id, 'resize')} aria-hidden="true" />}
                   </div>
                 );
