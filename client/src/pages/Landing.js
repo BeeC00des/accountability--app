@@ -76,6 +76,39 @@ const playTap = () => {
   } catch { /* sound is optional */ }
 };
 
+/* Check-in phone: the moods light up one after another with the tap sound, and the title cheers you on. */
+const MOODS = ['😞', '😐', '🙂', '😄', '🤩'];
+const CHEERS = ['Check in', 'Lock in', 'Show up', 'Goal getter', 'Pace setter'];
+function CheckinMock() {
+  const box = useRef(null);
+  const [mood, setMood] = useState(3);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const node = box.current;
+    if (!node || !('IntersectionObserver' in window)) return undefined;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.5 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!visible || document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const last = mood === MOODS.length - 1;
+    const timer = setTimeout(() => { playTap(); setMood(last ? 0 : mood + 1); }, last ? 2600 : 1300);
+    return () => clearTimeout(timer);
+  }, [mood, visible]);
+  return (
+    <div ref={box} className="lt-checkin">
+      <span className="lt-close"><Icon name="close" /></span>
+      <strong key={mood} className="lt-cheer">{CHEERS[mood]}</strong>
+      <span className="lt-progress"><span style={{ width: `${(mood + 1) * 20}%` }} /></span>
+      <span className="lt-caps">How did today go?</span>
+      <span className="lt-wave" />
+      <span className="lt-moods">{MOODS.map((item, index) => <span key={item} className={index === mood ? 'on' : ''}>{item}</span>)}</span>
+      <span className="lt-note"><Icon name="info" />Every check-in keeps your streak alive</span>
+    </div>
+  );
+}
+
 const PEOPLE = [
   { name: 'Ada Runner', role: 'The runner', text: 'Ada is training for her first 10 km. A finish-line photo sits on her board, three runs a week are her steps, and her sister gets a nudge whenever she skips one.', spot: 'p1' },
   { name: 'Kemi Saver', role: 'The saver', text: 'Kemi is saving for Lisbon. She checks in every payday, her streak keeps her honest, and a friendly challenge with a colleague keeps it fun.', spot: 'p2' },
@@ -306,6 +339,31 @@ export default function Landing() {
   const [story, setStory] = useState(0);
   const [person, setPerson] = useState(0);
   const [pulse, setPulse] = useState(0);
+  const peopleStage = useRef(null);
+  const [peoplePaused, setPeoplePaused] = useState(false);
+  const [peopleVisible, setPeopleVisible] = useState(false);
+  const [peopleTick, setPeopleTick] = useState(0);
+
+  // Watch whether the "Built for" stories are on screen.
+  useEffect(() => {
+    const node = peopleStage.current;
+    if (!node || !('IntersectionObserver' in window)) return undefined;
+    const observer = new IntersectionObserver(([entry]) => setPeopleVisible(entry.isIntersecting), { threshold: 0.5 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Move to the next story every few seconds (with the tap sound) while it's on screen and not hovered.
+  useEffect(() => {
+    if (!peopleVisible || peoplePaused || document.hidden) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = setTimeout(() => {
+      playTap();
+      setPerson(current => (current + 1) % PEOPLE.length);
+      setPulse(count => count + 1);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [person, peopleTick, peopleVisible, peoplePaused]);
   const tabRefs = useRef([]);
 
   /* ---------- How it works: auto-swiping carousel ---------- */
@@ -602,15 +660,7 @@ export default function Landing() {
               <ul className="lt-feature-list" role="list">{FEATURES_LEFT.map(featureCard)}</ul>
               <div className="lt-features-phone" aria-hidden="true">
                 <Phone className="lt-phone-theme">
-                  <div className="lt-checkin">
-                    <span className="lt-close"><Icon name="close" /></span>
-                    <strong>Check-in</strong>
-                    <span className="lt-progress"><span /></span>
-                    <span className="lt-caps">How did today go?</span>
-                    <span className="lt-wave" />
-                    <span className="lt-moods">{['😞', '😐', '🙂', '😄', '🤩'].map((mood, index) => <span key={mood} className={index === 3 ? 'on' : ''}>{mood}</span>)}</span>
-                    <span className="lt-note"><Icon name="info" />Every check-in keeps your streak alive</span>
-                  </div>
+                  <CheckinMock />
                 </Phone>
               </div>
               <ul className="lt-feature-list" role="list">{FEATURES_RIGHT.map(featureCard)}</ul>
@@ -625,10 +675,10 @@ export default function Landing() {
             <Title id="people-heading" lead="Every kind of" accent="goal." />
             <p className="lt-sub">A few examples of how people use keeptab. Tap a face to read their story.</p>
           </div>
-          <div className="landing-container lt-people-stage">
+          <div ref={peopleStage} className="landing-container lt-people-stage" onMouseEnter={() => setPeoplePaused(true)} onMouseLeave={() => setPeoplePaused(false)} onFocus={() => setPeoplePaused(true)} onBlur={() => setPeoplePaused(false)}>
             <div className="lt-people-picks" role="group" aria-label="Choose an example">
               {PEOPLE.map((item, index) => (
-                <button key={item.name} type="button" style={{ '--i': index }} className={`lt-person ${item.spot}${person === index ? ' on' : ''}`} onClick={() => { playTap(); if (person !== index) setPerson(index); setPulse(count => count + 1); }} aria-pressed={person === index} aria-label={item.role} title={item.role}>
+                <button key={item.name} type="button" style={{ '--i': index }} className={`lt-person ${item.spot}${person === index ? ' on' : ''}`} onClick={() => { playTap(); if (person !== index) setPerson(index); setPulse(count => count + 1); setPeopleTick(count => count + 1); }} aria-pressed={person === index} aria-label={item.role} title={item.role}>
                   <Avatar name={item.name} />
                   {person === index && <span key={pulse} className="lt-person-ripple" aria-hidden="true" />}
                 </button>
@@ -637,7 +687,7 @@ export default function Landing() {
             <figure className="lt-quote" aria-live="polite">
               <div className="lt-quote-art"><span key={person} className="lt-quote-pop"><Avatar name={PEOPLE[person].name} /></span></div>
               <figcaption key={person} className="lt-quote-body lt-quote-enter">
-                <span className="lt-caps">Example · {PEOPLE[person].role}</span>
+                <span className="lt-caps">{PEOPLE[person].role}</span>
                 <p>{PEOPLE[person].text}</p>
               </figcaption>
               <span className="lt-quote-mark" aria-hidden="true">”</span>

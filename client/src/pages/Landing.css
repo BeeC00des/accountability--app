@@ -313,7 +313,7 @@ html { scroll-behavior: smooth; }
 .accent-dot:focus-visible { outline: 2px solid var(--label); outline-offset: 4px; }
 
 /* Floating "Share feedback" (bottom-right) */
-.feedback-fab { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-2); font: 600 15px/1 var(--font); cursor: pointer; }
+.feedback-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-2); font: 600 15px/1 var(--font); cursor: pointer; }
 .feedback-fab .icon { font-size: 20px; }
 .feedback-kinds { margin-bottom: 18px; }
 .consent-row { cursor: default; }
@@ -630,13 +630,58 @@ label.consent-row { cursor: pointer; }
   .lt-leaders .lt-leader, .lt-leader-medal, .lt-coin-pop, .lt-coin, .lt-leader-flash, .lt-live-dot, .lt-leader-up { animation: none; transition: none; }
 }
 
-/* ---------- Floating "Get the app" side button ---------- */
-.ig-fab { position: fixed; right: 18px; bottom: 24px; z-index: 60; display: inline-flex; align-items: center; gap: 0; height: 56px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--ink); color: var(--on-ink); box-shadow: 0 14px 30px -10px rgb(0 0 0 / .45); cursor: pointer; font: 600 14px/1 var(--font); opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none; transition: opacity 260ms var(--ease), transform 320ms cubic-bezier(.34, 1.56, .64, 1), gap 240ms var(--ease); }
-.ig-fab.show { opacity: 1; transform: none; pointer-events: auto; }
+/* ---------- "Get the app" tab, attached to the right edge beside the scroll bar ---------- */
+.ig-fab { position: fixed; right: 0; top: 50%; z-index: 60; display: inline-flex; align-items: center; gap: 0; height: 52px; padding: 0 12px 0 14px; border: 0; border-radius: 16px 0 0 16px; background: var(--ink); color: var(--on-ink); box-shadow: -8px 10px 24px -10px rgb(0 0 0 / .45); cursor: pointer; font: 600 14px/1 var(--font); opacity: 0; transform: translate(100%, -50%); pointer-events: none; transition: opacity 260ms var(--ease), transform 360ms cubic-bezier(.34, 1.4, .64, 1), gap 240ms var(--ease), padding 240ms var(--ease); }
+.ig-fab.show { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
 .ig-fab .icon { font-size: 24px; }
-.ig-fab-dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--ink); }
+.ig-fab-dot { position: absolute; top: 9px; left: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--ink); }
 .ig-fab-label { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width 280ms var(--ease); }
-.ig-fab:hover, .ig-fab:focus-visible { gap: 10px; }
+.ig-fab:hover, .ig-fab:focus-visible { gap: 10px; padding-right: 16px; }
 .ig-fab:hover .ig-fab-label, .ig-fab:focus-visible .ig-fab-label { max-width: 160px; }
 .ig-fab:focus-visible { outline: 3px solid var(--tint); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .ig-fab, .ig-fab-label { transition: none; } }
+
+/* Install guide dialog: narrower than the default extra-wide dialog. */
+.dialog-xl:has(.ig-devices) { width: min(100%, 880px); }
+.ig-visual { height: 210px; }
+
+/* Install guide: larger, readable drawings */
+.ig-visual { height: 270px; }
+.ig-phone { width: 168px; height: 260px; margin-top: 30px; padding: 22px 9px 0; border-radius: 28px 28px 0 0; font-size: 11.5px; }
+.ig-notch { top: 7px; width: 52px; height: 11px; }
+.ig-url { font-size: 9.5px; padding: 5px 7px; }
+.ig-url .icon { font-size: 11px !important; }
+.ig-line { height: 7px; }
+.ig-block { height: 64px; }
+.ig-toolbar { margin: auto -9px 0; padding: 10px 6px 14px; }
+.ig-toolbar .icon { font-size: 19px !important; }
+.ig-sheet, .ig-menu { left: -9px; right: -9px; gap: 4px; padding: 10px 8px 14px; }
+.ig-menu { left: auto; right: 0; width: 132px; }
+.ig-sheet-row { padding: 8px; gap: 7px; }
+.ig-sheet-row .icon { font-size: 15px !important; }
+.ig-confirm-bar { font-size: 10px; }
+.ig-confirm-app small, .ig-appicon small { font-size: 8.5px; }
+.ig-appicon img { width: 34px; height: 34px; border-radius: 9px; }
+.ig-home { margin: 0 -9px; gap: 12px 8px; padding: 14px 10px; }
+.ig-home-icon { width: 30px; height: 30px; border-radius: 8px; }
+.ig-tap { width: 18px; height: 18px; }
+.ig-laptop { height: 190px; font-size: 11px; }
+.ig-modal-desk { width: 150px; }
+.ig-dots .icon, .ig-install .icon { font-size: 15px !important; }
+.ig-step-title { font-size: 16px; }
+.ig-step-text { font-size: 14px; }
+
+/* Check-in phone: cycling moods and cheer words */
+.lt-moods span { transition: background-color 260ms var(--ease), box-shadow 260ms var(--ease), transform 320ms cubic-bezier(.34, 1.56, .64, 1); }
+.lt-moods .on { transform: scale(1.14); }
+.lt-progress span { transition: width 600ms cubic-bezier(.2, .7, .2, 1); }
+.lt-cheer { display: block; animation: lt-rise 460ms cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .lt-moods span, .lt-progress span, .lt-cheer { transition: none; animation: none; } }
+
+/* Floating header: 20px taller */
+.lt .landing-header-inner { height: 76px; }
+.lt-hero { padding-top: 152px; }
+@media (max-width: 767px) {
+  .lt .landing-header-inner { height: 76px; }
+  .lt-hero { padding-top: 124px; }
+}

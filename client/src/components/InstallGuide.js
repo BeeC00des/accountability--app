@@ -4,12 +4,6 @@ import { Dialog, Icon } from './ui';
 /* "Get the app" card for the landing page, plus a step-by-step guide with drawn screens per device. */
 
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const detectDevice = () => {
-  const ua = window.navigator.userAgent;
-  if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
-  if (/android/i.test(ua)) return 'android';
-  return 'computer';
-};
 
 // The browser's own install prompt (Chrome / Edge / Android), captured once for the whole page.
 let deferredPrompt = null;
@@ -153,26 +147,26 @@ const SCREENS = {
 
 const STEPS = {
   ios: [
-    { screen: 'ios-1', title: 'Tap Share', text: <>Open this page in <b>Safari</b>, then tap the <Icon name="ios_share" size="16" /> <b>Share</b> button in the bar.</> },
-    { screen: 'ios-2', title: 'Add to Home Screen', text: <>Scroll the list and tap <b>Add to Home Screen</b>.</> },
-    { screen: 'ios-3', title: 'Tap Add', text: <>Check the name says keeptab, then tap <b>Add</b> in the top corner.</> },
-    { screen: 'done', title: 'Open it from your Home Screen', text: <>Open keeptab from the new icon and tap <b>Turn on</b> to get daily reminders.</> }
+    { screen: 'ios-1', title: 'Tap Share', text: <>In Safari, tap <Icon name="ios_share" size="16" />.</> },
+    { screen: 'ios-2', title: 'Add to Home Screen', text: <>Find it in the list.</> },
+    { screen: 'ios-3', title: 'Tap Add', text: <>Top right corner.</> },
+    { screen: 'done', title: 'Open keeptab', text: <>Then turn on reminders.</> }
   ],
   android: [
-    { screen: 'android-1', title: 'Open the menu', text: <>In <b>Chrome</b>, tap the <Icon name="more_vert" size="16" /> menu at the top right.</> },
-    { screen: 'android-2', title: 'Tap Install app', text: <>Tap <b>Install app</b> (on some phones it says <b>Add to Home screen</b>).</> },
-    { screen: 'android-3', title: 'Confirm', text: <>Tap <b>Install</b>. keeptab appears with your other apps.</> },
-    { screen: 'done', title: 'Open it and turn on reminders', text: <>Open keeptab from its icon and tap <b>Turn on</b> to get daily reminders.</> }
+    { screen: 'android-1', title: 'Tap the menu', text: <>In Chrome, tap <Icon name="more_vert" size="16" />.</> },
+    { screen: 'android-2', title: 'Install app', text: <>Or “Add to Home screen”.</> },
+    { screen: 'android-3', title: 'Tap Install', text: <>Confirm it.</> },
+    { screen: 'done', title: 'Open keeptab', text: <>Then turn on reminders.</> }
   ],
   computer: [
-    { screen: 'computer-1', title: 'Click the install icon', text: <>In <b>Chrome</b> or <b>Edge</b>, click <Icon name="install_desktop" size="16" /> at the right of the address bar.</> },
-    { screen: 'computer-2', title: 'Click Install', text: <>Click <b>Install</b>. On a Mac with Safari: <b>File → Add to Dock</b>.</> },
-    { screen: 'done-computer', title: 'Open it like any app', text: <>keeptab opens in its own window, from your dock, Start menu or desktop.</> }
+    { screen: 'computer-1', title: 'Click install', text: <>In the address bar, Chrome or Edge.</> },
+    { screen: 'computer-2', title: 'Click Install', text: <>Safari on Mac: File → Add to Dock.</> },
+    { screen: 'done-computer', title: 'Open keeptab', text: <>It opens in its own window.</> }
   ]
 };
 
 export function InstallGuideDialog({ onClose }) {
-  const [device, setDevice] = useState(detectDevice);
+  const [device, setDevice] = useState('ios');
   const prompt = useInstallPrompt();
   const steps = STEPS[device];
   const installNow = async () => {
@@ -183,7 +177,7 @@ export function InstallGuideDialog({ onClose }) {
   };
 
   return (
-    <Dialog wide="xl" icon="install_mobile" title="Add keeptab to your Home Screen" description="It's free and takes about 20 seconds. Pick your device to see how." onClose={onClose}
+    <Dialog wide="xl" icon="install_mobile" title="Add keeptab to your Home Screen" description="Free, and takes 20 seconds." onClose={onClose}
       actions={<>
         <span className="spacer" />
         <button type="button" className="btn btn-text state-layer" onClick={onClose}>Done</button>
@@ -197,7 +191,7 @@ export function InstallGuideDialog({ onClose }) {
           </button>
         ))}
       </div>
-      {prompt && device !== 'ios' && <p className="ig-fast"><Icon name="bolt" size="18" />Your browser can install keeptab in one click: use <b>Install now</b> below.</p>}
+      {prompt && device !== 'ios' && <p className="ig-fast"><Icon name="bolt" size="18" />Or install in one click with <b>Install now</b>.</p>}
       <ol className={`ig-steps cols-${steps.length}`} role="list">
         {steps.map((step, index) => {
           const Screen = SCREENS[step.screen];
@@ -211,7 +205,7 @@ export function InstallGuideDialog({ onClose }) {
           );
         })}
       </ol>
-      {device === 'ios' && <p className="ig-note"><Icon name="info" size="18" />Use Safari: other iPhone browsers can’t add apps to the Home Screen. Daily reminder notifications need iOS 16.4 or later.</p>}
+      {device === 'ios' && <p className="ig-note"><Icon name="info" size="18" />Use Safari. Reminders need iOS 16.4+.</p>}
     </Dialog>
   );
 }
