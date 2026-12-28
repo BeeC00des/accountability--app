@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { Avatar, Icon } from '../components/ui';
 import SiteFooter from '../components/SiteFooter';
+import InstallCard from '../components/InstallGuide';
 import './Landing.css';
 
 /*
@@ -383,6 +384,7 @@ export default function Landing() {
                 <li>No card needed</li>
                 <li>Works on any device</li>
               </ul>
+              <InstallCard />
             </div>
 
             <div className="lt-hero-visual" aria-hidden="true">
