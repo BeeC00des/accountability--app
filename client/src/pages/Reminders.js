@@ -4,10 +4,11 @@ import { API, useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { Avatar, EmptyState, ErrorBanner, Icon, Menu, Spinner } from '../components/ui';
 import NudgeDialog from '../components/NudgeDialog';
+import PushNotifications from '../components/PushNotifications';
 import { apiError, formatDateTime, relativeTime } from '../lib/format';
 
 const BOXES = [
-  { value: 'inbox', label: 'Inbox', icon: 'inbox' },
+  { value: 'inbox', label: 'Received', icon: 'inbox' },
   { value: 'sent', label: 'Sent', icon: 'send' }
 ];
 const FILTERS = [
@@ -69,7 +70,7 @@ export default function Inbox() {
       setUnread(0);
       notify('All caught up');
     } catch (updateError) {
-      notify(apiError(updateError, 'Could not update your inbox.'));
+      notify(apiError(updateError, 'Could not update your reminders.'));
     }
   };
 
@@ -97,11 +98,13 @@ export default function Inbox() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1 className="headline-medium">Inbox</h1>
-          <p className="body-large text-variant">Nudges and cheers from friends, plus your daily reminders.</p>
+          <h1 className="headline-medium">Daily reminders</h1>
+          <p className="body-large text-variant">Your daily check-in reminders, plus nudges and cheers from friends.</p>
         </div>
         <Link to="/profile#settings" className="btn btn-outlined state-layer hide-compact"><Icon name="alarm" />Reminder times</Link>
       </header>
+
+      <PushNotifications compact />
 
       <div className="tabs" role="tablist" aria-label="Mailbox">
         {BOXES.map(item => (

@@ -45,4 +45,12 @@ const reminderSchema = new mongoose.Schema({
 reminderSchema.index({ to: 1, createdAt: -1 });
 reminderSchema.index({ from: 1, to: 1, createdAt: -1 });
 
+// Every new inbox message (daily reminder, nudge, cheer, challenge, system note) also goes to the phone.
+reminderSchema.post('save', function pushOnCreate(doc) {
+  if (!doc.$locals?.wasNew) return;
+  // Required lazily: the push service loads User, which must not load before this model is registered.
+  require('../services/push').pushForReminder(doc).catch(error => console.error('Push send failed:', error.message));
+});
+reminderSchema.pre('save', function markNew(next) { this.$locals.wasNew = this.isNew; next(); });
+
 module.exports = mongoose.model('Reminder', reminderSchema);

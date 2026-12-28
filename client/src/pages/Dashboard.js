@@ -6,6 +6,7 @@ import { Avatar, ErrorBanner, Icon, Spinner } from '../components/ui';
 import CheckInDialog from '../components/CheckInDialog';
 import NudgeDialog from '../components/NudgeDialog';
 import ReportCard from '../components/ReportCard';
+import PushNotifications from '../components/PushNotifications';
 import GoalCelebration from '../components/GoalCelebration';
 import { FlipNumber } from '../components/StreakDialog';
 import { apiError, dayKey, firstName, formatDate, plural, relativeTime } from '../lib/format';
@@ -295,7 +296,9 @@ export default function Today() {
         </aside>
       </div>
 
-      {/* Full width: plan, circle and inbox side by side */}
+      <PushNotifications compact />
+
+      {/* Full width: plan, circle and reminders side by side */}
       <div className={`today-row${goals.length ? '' : ' no-plan'}`}>
       {goals.length > 0 && (
         <section className="card dash-section today-plan" aria-labelledby="plan-title">
@@ -374,8 +377,8 @@ export default function Today() {
         <section className="card section-card dash-section" aria-labelledby="inbox-title">
           <SectionHeader
             id="inbox-title"
-            icon="inbox"
-            title="New in inbox"
+            icon="notifications"
+            title="Daily reminders"
             meta={inboxCount ? `${inboxCount} unread` : 'All caught up'}
             to="/inbox"
           />

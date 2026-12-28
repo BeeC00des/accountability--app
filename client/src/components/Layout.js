@@ -10,6 +10,7 @@ import StreakDialog from './StreakDialog';
 import FeedbackPopup from './FeedbackPopup';
 import InstallPrompt from './InstallPrompt';
 import { savePreference } from '../lib/consent';
+import { refreshPush } from '../lib/push';
 
 // Board is the home page. `tab` marks the items shown in the phone tab bar (Inbox lives in the top bar).
 const NAV = [
@@ -18,7 +19,7 @@ const NAV = [
   { to: '/goals', label: 'Goals', icon: 'flag', tab: true },
   { to: '/friends', label: 'Friends', icon: 'group', tab: true },
   { to: '/challenge', label: 'Challenge', icon: 'emoji_events', tab: true },
-  { to: '/inbox', label: 'Inbox', icon: 'notifications' },
+  { to: '/inbox', label: 'Daily reminders', icon: 'notifications' },
   { to: '/community', label: 'Community', icon: 'diversity_1', tab: true, premium: true }
 ];
 const SIDEBAR_KEY = 'accountable-sidebar-collapsed';
@@ -37,6 +38,7 @@ export default function Layout() {
   const nav = user?.role === 'expert' || user?.role === 'admin' ? [...NAV, { to: '/expert', label: 'Expert', icon: 'badge' }] : NAV;
 
   // Move focus to the page on navigation so screen readers announce the new view.
+  useEffect(() => { refreshPush(); }, []); // keep this device's notification address current
   useEffect(() => { document.getElementById('main-content')?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [location.pathname]);
 
   const toggleSidebar = () => setCollapsed(value => {
@@ -103,7 +105,7 @@ export default function Layout() {
           <button type="button" className={`round-btn state-layer streak-pill${user?.streakToday ? ' lit' : ''}`} onClick={() => setStreakOpen(true)} aria-label={streakTitle} title={streakTitle} aria-haspopup="dialog">
             <Icon name="local_fire_department" filled /><span className="round-btn-count">{streak}</span>
           </button>
-          <Link to="/inbox" className="round-btn state-layer bell-btn" aria-label={unread > 0 ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox">
+          <Link to="/inbox" className="round-btn state-layer bell-btn" aria-label={unread > 0 ? `Daily reminders, ${unread} unread` : 'Daily reminders'} title="Daily reminders">
             <Icon name="notifications" />
             {unread > 0 && <span className="badge bell-badge" aria-hidden="true">{unreadLabel}</span>}
           </Link>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import PushNotifications from '../components/PushNotifications';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { API, useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
@@ -141,6 +142,7 @@ export default function Profile() {
           </span>
           <Switch id="notifications-enabled" checked={reminders.notificationsEnabled} onChange={value => set('notificationsEnabled', value)} />
         </label>
+        <PushNotifications />
         <div className="field-row">
           <TextField label="Morning reminder" type="time" value={reminders.reminderTime} onChange={event => set('reminderTime', event.target.value)} disabled={!reminders.notificationsEnabled} />
           <TextField label="Evening reminder" type="time" value={reminders.reminderTime2} onChange={event => set('reminderTime2', event.target.value)} disabled={!reminders.notificationsEnabled} error={reminders.reminderTime2 === reminders.reminderTime ? 'Pick a different time from the morning reminder.' : undefined} />

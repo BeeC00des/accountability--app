@@ -98,6 +98,18 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  // Devices that turned on phone/desktop notifications (Web Push). Never sent to the client.
+  pushSubscriptions: {
+    type: [{
+      endpoint: { type: String, required: true },
+      keys: { p256dh: String, auth: String },
+      userAgent: String,
+      createdAt: Date,
+      _id: false
+    }],
+    select: false,
+    default: []
+  },
   // Premium unlocks Community. Only the server (npm run premium) can change it; users can only request it.
   plan: {
     type: String,
@@ -173,6 +185,7 @@ userSchema.methods.toJSON = function() {
   delete obj.passwordResetToken;
   delete obj.passwordResetExpires;
   delete obj.passwordResetRequestedAt;
+  delete obj.pushSubscriptions;
   obj.communityAccess = this.hasCommunityAccess();
   return obj;
 };

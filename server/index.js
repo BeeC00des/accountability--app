@@ -20,6 +20,7 @@ const { router: paymentRoutes, webhook: bachsWebhook, reconcilePending } = requi
 const streakRoutes = require('./routes/streaks');
 const { router: adminRoutes } = require('./routes/admin');
 const feedbackRoutes = require('./routes/feedback');
+const pushRoutes = require('./routes/push');
 const { backfillActivities } = require('./services/activity');
 const { sendDailyReminders } = require('./services/reminderService');
 
@@ -60,6 +61,7 @@ app.use('/api/mentorships', mentorshipRoutes);
 app.use('/api/streaks', streakRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/feedback', feedbackRoutes);
+app.use('/api/push', pushRoutes);
 
 app.use('/api', (req, res) => res.status(404).json({ message: 'Not found.' }));
 
