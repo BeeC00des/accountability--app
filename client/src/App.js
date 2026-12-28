@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { trackPage } from './lib/analytics';
 // Global design system first, so page stylesheets (e.g. Landing.css) can override it.
 import './AppBase.css';
 import './App.css';
@@ -18,6 +19,9 @@ import Inbox from './pages/Reminders';
 import Profile from './pages/Profile';
 import Vision from './pages/Vision';
 import Compete from './pages/Compete';
+import Leaderboard from './pages/Leaderboard';
+import Store from './pages/Store';
+import Admin from './pages/Admin';
 import Community from './pages/Community';
 import Expert from './pages/Expert';
 import { MentorshipAccept, MentorshipList, MentorshipReview } from './pages/Mentorship';
@@ -27,6 +31,13 @@ import Privacy from './pages/Privacy';
 
 /** Where to go after signing in: a same-site path from ?next=, otherwise the board. */
 export const safeNext = value => (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/board');
+
+/** Records a page view on every route change (first-party stats for the admin dashboard). */
+const PageTracker = () => {
+  const { pathname } = useLocation();
+  React.useEffect(() => { trackPage(pathname); }, [pathname]);
+  return null;
+};
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -58,6 +69,7 @@ export default function App() {
       <ThemeProvider>
       <AppProvider>
         <BrowserRouter>
+          <PageTracker />
           <Routes>
             <Route path="/auth" element={<PublicRoute><AuthPage /></PublicRoute>} />
             <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
@@ -65,6 +77,8 @@ export default function App() {
             <Route path="/" element={<HomeRoute />} />
             <Route path="/changelog" element={<Changelog />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/store" element={<Store />} />
             {/* Signed-in app. The vision board is home: it's the first thing people see. */}
             <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route path="board" element={<Vision />} />
@@ -73,6 +87,7 @@ export default function App() {
               <Route path="friends" element={<Friends />} />
               <Route path="inbox" element={<Inbox />} />
               <Route path="challenge" element={<Compete />} />
+              <Route path="rewards" element={<Navigate to="/leaderboard" replace />} />
               <Route path="compete" element={<Navigate to="/challenge" replace />} />
               <Route path="community" element={<Community />} />
               <Route path="expert" element={<Expert />} />
@@ -81,6 +96,7 @@ export default function App() {
               <Route path="mentorship/:id" element={<MentorshipReview />} />
               <Route path="vision" element={<Navigate to="/board" replace />} />
               <Route path="profile" element={<Profile />} />
+              <Route path="admin" element={<Admin />} />
               {/* Legacy paths */}
               <Route path="dashboard" element={<Navigate to="/today" replace />} />
               <Route path="reminders" element={<Navigate to="/inbox" replace />} />

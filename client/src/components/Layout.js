@@ -9,6 +9,7 @@ import ReminderAlarm from './ReminderAlarm';
 import StreakDialog from './StreakDialog';
 import FeedbackPopup from './FeedbackPopup';
 import InstallPrompt from './InstallPrompt';
+import NotificationPrompt from './NotificationPrompt';
 import { savePreference } from '../lib/consent';
 import { refreshPush } from '../lib/push';
 
@@ -35,7 +36,8 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const isPremium = Boolean(user?.communityAccess);
-  const nav = user?.role === 'expert' || user?.role === 'admin' ? [...NAV, { to: '/expert', label: 'Expert', icon: 'badge' }] : NAV;
+  const withExpert = user?.role === 'expert' || user?.role === 'admin' ? [...NAV, { to: '/expert', label: 'Expert', icon: 'badge' }] : NAV;
+  const nav = user?.isAdmin ? [...withExpert, { to: '/admin', label: 'Admin', icon: 'admin_panel_settings' }] : withExpert;
 
   // Move focus to the page on navigation so screen readers announce the new view.
   useEffect(() => { refreshPush(); }, []); // keep this device's notification address current
@@ -167,6 +169,7 @@ export default function Layout() {
       {streakOpen && <StreakDialog onClose={() => setStreakOpen(false)} />}
       <FeedbackPopup />
       <InstallPrompt />
+      <NotificationPrompt />
     </div>
   );
 }

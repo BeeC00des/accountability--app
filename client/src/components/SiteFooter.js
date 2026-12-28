@@ -67,8 +67,9 @@ function FeedbackDialog({ onClose }) {
 function ConsentDialog({ onClose }) {
   const { notify } = useApp();
   const [preferences, setPreferences] = useState(() => getConsent().preferences);
+  const [analytics, setAnalytics] = useState(() => getConsent().analytics);
   const save = () => {
-    setConsent({ preferences });
+    setConsent({ preferences, analytics });
     notify(preferences ? 'Preferences will be remembered on this device' : 'Preference storage turned off and cleared');
     onClose();
   };
@@ -99,6 +100,14 @@ function ConsentDialog({ onClose }) {
         </span>
         <Switch id="consent-preferences" checked={preferences} onChange={setPreferences} />
       </label>
+      <label className="setting-row consent-row" htmlFor="consent-analytics">
+        <Icon name="insights" className="text-variant" />
+        <span className="setting-row-text">
+          <span className="body-large">Analytics</span>
+          <span className="body-medium text-variant">An anonymous id that lets us count returning visitors and which pages are useful. Stays on keeptab, never shared.</span>
+        </span>
+        <Switch id="consent-analytics" checked={analytics} onChange={setAnalytics} />
+      </label>
       <p className="body-small text-variant">Read more in our <Link to="/privacy" onClick={onClose}>Privacy Policy</Link>.</p>
     </Dialog>
   );
@@ -114,6 +123,8 @@ export default function SiteFooter() {
       <Link to="/" className="landing-wordmark" aria-label="keeptab home">keep<span>tab</span></Link>
       <p className="landing-footer-tagline">Growing is easier when someone’s cheering you on.</p>
       <nav className="landing-footer-nav landing-footer-legal" aria-label="Legal">
+        <Link to="/leaderboard">Leaderboard</Link>
+        <Link to="/store">Store</Link>
         <Link to="/changelog">Changelog</Link>
         <Link to="/privacy">Privacy Policy</Link>
         <button type="button" className="footer-link-btn" onClick={() => setDialog('consent')}>Consent Preferences</button>

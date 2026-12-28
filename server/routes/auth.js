@@ -96,13 +96,15 @@ router.put('/profile', protect, [
   body('alarmSound').optional().isBoolean().withMessage('Alarm sound must be on or off').toBoolean(),
   body('timezone').optional().custom(value => isValidTimeZone(value)).withMessage('Choose a valid IANA timezone'),
   body('notificationsEnabled').optional().isBoolean(),
+  body('emailUpdates').optional().isBoolean().toBoolean(),
   body('accent').optional().matches(/^(lime|ocean|coral|lavender|mint|amber|graphite|#[0-9a-fA-F]{6})$/).withMessage('Choose a valid color.')
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ message: errors.array()[0].msg, errors: errors.array() });
   try {
-    const { name, bio, avatar, reminderTime, reminderTime2, alarmSound, timezone, notificationsEnabled, accent } = req.body;
+    const { name, bio, avatar, reminderTime, reminderTime2, alarmSound, timezone, notificationsEnabled, accent, emailUpdates } = req.body;
     const updateData = {};
+    if (emailUpdates !== undefined) updateData.emailUpdates = emailUpdates;
     if (accent !== undefined) updateData.accent = accent;
     if (name !== undefined) updateData.name = name;
     if (bio !== undefined) updateData.bio = bio;
@@ -183,7 +185,10 @@ router.post('/forgot-password', [body('email').isEmail().normalizeEmail().withMe
     const token = crypto.randomBytes(32).toString('hex');
     await User.updateOne({ _id: user._id }, { passwordResetToken: hashToken(token), passwordResetExpires: new Date(Date.now() + RESET_TTL_MS), passwordResetRequestedAt: new Date() });
 
-    const base = (process.env.CLIENT_URL || 'http://localhost:3000').split(',')[0].trim().replace(/\/+$/, '');
+    // Link back to the site the request came from (if it's one of ours), else the public site.
+    const allowed = (process.env.CLIENT_URL || 'http://localhost:3000').split(',').map(url => url.trim().replace(/\/+$/, '')).filter(Boolean);
+    const origin = String(req.headers.origin || '').replace(/\/+$/, '');
+    const base = allowed.includes(origin) ? origin : (process.env.PUBLIC_SITE_URL || allowed[0] || 'http://localhost:3000').trim().replace(/\/+$/, '');
     const link = `${base}/reset-password?token=${token}`;
     // Sent in the background: the reply is instant and identical whether or not the account exists.
     sendMail({

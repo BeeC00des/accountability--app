@@ -7,6 +7,7 @@ const { protect } = require('../middleware/auth');
 const { handleValidation } = require('../utils/validate');
 const bachs = require('../services/bachs');
 const { sendMail, escape } = require('../services/mailer');
+const { handleOrderWebhook } = require('./store');
 
 const PRICE_NGN = String(process.env.COMMUNITY_PRICE_NGN || '22000');
 const AMOUNT = `${Number(PRICE_NGN).toFixed(2)}`; // "22000.00"
@@ -56,7 +57,12 @@ const webhook = async (req, res) => {
     const paymentId = data.metadata?.payment_id || event.metadata?.payment_id || data.reference;
     let payment = checkoutId ? await Payment.findOne({ checkoutId }) : null;
     if (!payment && paymentId && /^[a-f0-9]{24}$/i.test(paymentId)) payment = await Payment.findById(paymentId);
-    if (!payment) { console.warn(`Bachs webhook ${type}: no matching payment`); return res.json({ received: true }); }
+    if (!payment) {
+      // Not a Community payment: it may be a store order.
+      if (await handleOrderWebhook({ checkoutId, reference: data.metadata?.order_id || event.metadata?.order_id || data.reference, data, eventId: event.id })) return res.json({ received: true });
+      console.warn(`Bachs webhook ${type}: no matching payment`);
+      return res.json({ received: true });
+    }
     if (event.id && payment.events.includes(event.id)) return res.json({ received: true, duplicate: true });
     if (type === 'collection.succeeded' && data.status && String(data.status).toUpperCase() !== 'SUCCEEDED') return res.json({ received: true });
     if (data.currency && data.amount && (String(data.currency).toUpperCase() !== payment.currency || Number(data.amount) + 0.001 < Number(payment.amount))) {

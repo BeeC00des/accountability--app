@@ -98,6 +98,11 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  // App update and announcement emails (one-click unsubscribe in every email).
+  emailUpdates: {
+    type: Boolean,
+    default: true
+  },
   // Devices that turned on phone/desktop notifications (Web Push). Never sent to the client.
   pushSubscriptions: {
     type: [{
@@ -178,6 +183,15 @@ userSchema.methods.hasCommunityAccess = function() {
   return this.plan === 'premium' && (!this.premiumUntil || this.premiumUntil > new Date());
 };
 
+/** Admin: the admin role, or an email listed in ADMIN_EMAIL (comma-separated, same setting the mailer uses). */
+userSchema.methods.isAdmin = function() {
+  if (this.role === 'admin') return true;
+  // Required here (not at the top) to avoid a load-order cycle with the mailer.
+  const { ADMIN_EMAIL } = require('../services/mailer');
+  const owners = String(ADMIN_EMAIL || '').split(',').map(entry => entry.trim().toLowerCase()).filter(Boolean);
+  return Boolean(this.email) && owners.includes(String(this.email).toLowerCase());
+};
+
 // Remove sensitive fields from JSON output
 userSchema.methods.toJSON = function() {
   const obj = this.toObject();
@@ -187,6 +201,7 @@ userSchema.methods.toJSON = function() {
   delete obj.passwordResetRequestedAt;
   delete obj.pushSubscriptions;
   obj.communityAccess = this.hasCommunityAccess();
+  obj.isAdmin = this.isAdmin();
   return obj;
 };
 

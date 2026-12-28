@@ -6,8 +6,8 @@ import { Icon } from './ui';
 import SiteFooter from './SiteFooter';
 import '../pages/Landing.css';
 
-/** Header + footer for public pages (changelog, privacy). */
-export default function PublicShell({ title, children }) {
+/** Header + footer for public pages (changelog, privacy, leaderboard, store). */
+export default function PublicShell({ title, children, wide = false, actions = null }) {
   const { mode, toggleTheme } = useTheme();
   const { user } = useAuth();
   useEffect(() => {
@@ -26,6 +26,7 @@ export default function PublicShell({ title, children }) {
             <span className="title-medium">keeptab</span>
           </Link>
           <div className="landing-actions">
+            {actions}
             <button type="button" className="round-btn state-layer" onClick={toggleTheme} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
               <Icon name={mode === 'dark' ? 'light_mode' : 'dark_mode'} />
             </button>
@@ -35,7 +36,7 @@ export default function PublicShell({ title, children }) {
           </div>
         </div>
       </header>
-      <main className="public-page landing-container" id="main-content">{children}</main>
+      <main className={`public-page landing-container${wide ? ' public-page-wide' : ''}`} id="main-content">{children}</main>
       <SiteFooter />
     </div>
   );

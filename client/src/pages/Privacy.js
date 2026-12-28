@@ -25,6 +25,7 @@ const SECTIONS = [
   ['Storage in your browser', [
     'Essential: a sign-in token so you stay logged in.',
     'Preferences (optional): light/dark mode, theme colour, sidebar layout and dismissed tips. You can turn these off any time in Consent Preferences in the footer.',
+    'Analytics (optional): an anonymous visitor id so we can count visits, returning visitors and time spent on each page. These stats stay on keeptab’s own servers, are never shared or sold, and are deleted after 180 days. Turn this off in Consent Preferences.',
     'We don’t use advertising or third-party tracking cookies.'
   ]],
   ['Your choices', [

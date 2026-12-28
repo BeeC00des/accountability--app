@@ -2,6 +2,7 @@ const Activity = require('../models/Activity');
 const User = require('../models/User');
 const Goal = require('../models/Goal');
 const { getLocalDateKey } = require('../utils/timezone');
+const bus = require('./liveBus');
 
 const POINTS = { checkin: 10, step: 5, challenge_win: 25 };
 
@@ -14,17 +15,19 @@ const shiftKey = (key, days) => {
 /** Idempotent: the same goal check-in / step on the same day is only counted once. */
 const recordActivity = async ({ userId, type, ref, timezone = 'UTC', date = new Date() }) => {
   const dateKey = getLocalDateKey(date, timezone);
-  await Activity.updateOne(
+  const result = await Activity.updateOne(
     { user: userId, type, ref, dateKey },
     { $setOnInsert: { user: userId, type, ref, dateKey, points: POINTS[type], date } },
     { upsert: true }
   );
+  if (result.upsertedCount) bus.emit('activity', { userId: String(userId), points: POINTS[type], type });
 };
 
 const removeActivity = async ({ userId, type, ref, timezone, date }) => {
   const filter = { user: userId, type, ref };
   if (date) filter.dateKey = getLocalDateKey(date, timezone || 'UTC');
-  await Activity.deleteMany(filter);
+  const result = await Activity.deleteMany(filter);
+  if (result.deletedCount) bus.emit('activity', { userId: String(userId), points: -(POINTS[type] || 0), type });
 };
 
 /**

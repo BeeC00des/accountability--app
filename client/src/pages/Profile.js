@@ -34,7 +34,8 @@ export default function Profile() {
     reminderTime2: user?.reminderTime2 || '20:00',
     alarmSound: user?.alarmSound !== false,
     timezone: user?.timezone || browserTimezone() || 'UTC',
-    notificationsEnabled: user?.notificationsEnabled !== false
+    notificationsEnabled: user?.notificationsEnabled !== false,
+    emailUpdates: user?.emailUpdates !== false
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -58,7 +59,8 @@ export default function Profile() {
     || reminders.reminderTime2 !== (user?.reminderTime2 || '20:00')
     || reminders.alarmSound !== (user?.alarmSound !== false)
     || reminders.timezone !== (user?.timezone || 'UTC')
-    || reminders.notificationsEnabled !== (user?.notificationsEnabled !== false);
+    || reminders.notificationsEnabled !== (user?.notificationsEnabled !== false)
+    || reminders.emailUpdates !== (user?.emailUpdates !== false);
 
   const saveReminders = async event => {
     event.preventDefault();
@@ -154,6 +156,14 @@ export default function Profile() {
             <span className="body-medium text-variant">Rings at both times while keeptab is open in a tab.</span>
           </span>
           <Switch id="alarm-sound" checked={reminders.alarmSound} onChange={value => set('alarmSound', value)} disabled={!reminders.notificationsEnabled} />
+        </label>
+        <label className="setting-row" htmlFor="email-updates">
+          <Icon name="mail" className="text-variant" />
+          <span className="setting-row-text">
+            <span className="body-large">App update emails</span>
+            <span className="body-medium text-variant">New features, events and news from keeptab. Daily reminders aren’t affected.</span>
+          </span>
+          <Switch id="email-updates" checked={reminders.emailUpdates} onChange={value => set('emailUpdates', value)} />
         </label>
         <div className="alarm-tools">
           <button type="button" className="btn btn-outlined state-layer" onClick={() => { unlockAudio(); testAlarm(); }}><Icon name="volume_up" />Test alarm</button>
