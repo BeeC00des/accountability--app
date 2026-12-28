@@ -236,3 +236,27 @@ export default function InstallCard() {
     </>
   );
 }
+
+/** Icon-only "Get the app" button fixed to the side of the screen; it appears once the visitor scrolls. */
+export function InstallFab() {
+  const [open, setOpen] = useState(false);
+  const [show, setShow] = useState(false);
+  const [installed] = useState(isStandalone);
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 160);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  if (installed) return null;
+  return (
+    <>
+      <button type="button" className={`ig-fab${show ? ' show' : ''}`} onClick={() => setOpen(true)} aria-label="Get the app, free: add keeptab to your Home Screen" title="Get the app, free" tabIndex={show ? 0 : -1}>
+        <Icon name="install_mobile" />
+        <span className="ig-fab-label">Get the app, free</span>
+        <span className="ig-fab-dot" aria-hidden="true" />
+      </button>
+      {open && <InstallGuideDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}

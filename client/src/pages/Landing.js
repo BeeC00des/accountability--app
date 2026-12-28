@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { Avatar, Icon } from '../components/ui';
 import SiteFooter from '../components/SiteFooter';
-import InstallCard from '../components/InstallGuide';
+import { InstallFab } from '../components/InstallGuide';
 import './Landing.css';
 
 /*
@@ -90,6 +90,89 @@ const LEADERS = [
   { name: 'You', xp: 160, streak: 9, me: true },
   { name: 'Tunde', xp: 120, streak: 5, me: false }
 ];
+
+/* A scripted week, played on a loop: Tunde starts fast, then Amara climbs past him and You overtakes too.
+   Each row is [Amara, You, Tunde]; the last row is the final standings above. */
+const RACE = [
+  [40, 34, 52], [54, 46, 76], [70, 62, 94], [92, 80, 106],
+  [118, 104, 112], [146, 126, 116], [166, 146, 118], [185, 160, 120]
+];
+const RACE_STREAKS = [[9, 6, 4], [9, 7, 4], [10, 7, 5], [10, 7, 5], [11, 8, 5], [11, 8, 5], [12, 9, 5], [12, 9, 5]];
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+/* Counts from the old value to the new one, like a price ticker. */
+function TickNumber({ value }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return undefined;
+    const began = performance.now();
+    let frame;
+    const step = now => {
+      const t = Math.min(1, (now - began) / 700);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(Math.round(start + (value - start) * eased));
+      if (t < 1) frame = requestAnimationFrame(step);
+      else from.current = value;
+    };
+    frame = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(frame); from.current = value; };
+  }, [value]);
+  return <span className="lt-tick">{shown}</span>;
+}
+
+function LiveLeaderboard() {
+  const box = useRef(null);
+  const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [step, setStep] = useState(reduced ? RACE.length - 1 : 0);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = box.current;
+    if (!node || !('IntersectionObserver' in window)) { setVisible(true); return undefined; }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.4 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (reduced || !visible) return undefined;
+    const last = step === RACE.length - 1;
+    const timer = setTimeout(() => setStep(last ? 0 : step + 1), last ? 4200 : step === 0 ? 1200 : 1500);
+    return () => clearTimeout(timer);
+  }, [step, visible, reduced]);
+
+  const xp = RACE[step];
+  const previous = step === 0 ? null : RACE[step - 1];
+  const order = LEADERS.map((_, index) => index).sort((a, b) => xp[b] - xp[a]);
+
+  return (
+    <div ref={box} className="lt-mini lt-leaders" aria-hidden="true">
+      <div className="lt-mini-tabs"><span className="on">This week</span><span>Month</span><span>All time</span></div>
+      <div className="lt-leader-board" style={{ '--rows': LEADERS.length }}>
+        {LEADERS.map((item, index) => {
+          const rank = order.indexOf(index);
+          const gain = previous ? xp[index] - previous[index] : 0;
+          const passed = previous && rank < [0, 1, 2].sort((a, b) => previous[b] - previous[a]).indexOf(index);
+          return (
+            <div key={item.name} className={`lt-leader${item.me ? ' me' : ''}${rank === 0 ? ' top' : ''}`} style={{ '--rank': rank }}>
+              <span className="lt-leader-medal" key={`m${rank}`}>{MEDALS[rank]}</span>
+              <span className="lt-leader-name">{item.name}{passed && <span key={`p${step}`} className="lt-leader-up">▲ {rank === 0 ? 'Top' : 'Up'}</span>}</span>
+              <span className="lt-leader-streak">🔥 {RACE_STREAKS[step][index]}</span>
+              <strong className="lt-leader-xp">
+                {gain > 0 && <span key={`g${step}`} className="lt-coin-pop"><span className="lt-coin" />+{gain}</span>}
+                <TickNumber value={xp[index]} /> XP
+              </strong>
+              {gain > 0 && <span key={`f${step}`} className="lt-leader-flash" />}
+            </div>
+          );
+        })}
+      </div>
+      <p className="lt-leader-live"><span className="lt-live-dot" />Live · XP updates as friends check in</p>
+    </div>
+  );
+}
 
 const FAQ = [
   { q: 'Is keeptab free?', a: 'Yes. Vision boards, goals, streaks, friends and challenges are all free.' },
@@ -408,7 +491,6 @@ export default function Landing() {
                 <li>No card needed</li>
                 <li>Works on any device</li>
               </ul>
-              <InstallCard />
             </div>
 
             <div className="lt-hero-visual" aria-hidden="true">
@@ -579,17 +661,7 @@ export default function Landing() {
                 </ul>
                 <Link to="/auth?mode=register" className="lt-btn lt-btn-ink">Challenge a friend<Icon name="arrow_forward" /></Link>
               </div>
-              <div className="lt-mini lt-leaders" aria-hidden="true">
-                <div className="lt-mini-tabs"><span className="on">This week</span><span>Month</span><span>All time</span></div>
-                {LEADERS.map((item, index) => (
-                  <div key={item.name} className={`lt-leader${item.me ? ' me' : ''}`}>
-                    <span>{['🥇', '🥈', '🥉'][index]}</span>
-                    <span className="lt-leader-name">{item.name}</span>
-                    <span className="lt-leader-streak">🔥 {item.streak}</span>
-                    <strong>{item.xp} XP</strong>
-                  </div>
-                ))}
-              </div>
+              <LiveLeaderboard />
             </div>
           </div>
         </section>
@@ -616,6 +688,7 @@ export default function Landing() {
       </main>
 
       <SiteFooter />
+      <InstallFab />
     </div>
   );
 }

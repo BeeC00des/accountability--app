@@ -313,7 +313,7 @@ html { scroll-behavior: smooth; }
 .accent-dot:focus-visible { outline: 2px solid var(--label); outline-offset: 4px; }
 
 /* Floating "Share feedback" (bottom-right) */
-.feedback-fab { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-2); font: 600 15px/1 var(--font); cursor: pointer; }
+.feedback-fab { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 16px; border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-2); font: 600 15px/1 var(--font); cursor: pointer; }
 .feedback-fab .icon { font-size: 20px; }
 .feedback-kinds { margin-bottom: 18px; }
 .consent-row { cursor: default; }
@@ -584,13 +584,6 @@ label.consent-row { cursor: pointer; }
   .ig-device .icon { display: none; }
 }
 
-/* Laptop and up: hero fills the whole screen (the header floats over it). */
-@media (min-width: 1024px) {
-  .lt-hero { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
-  .lt-hero-grid { flex: 1; }
-  .lt-hero-visual { height: 100%; }
-}
-
 /* ---------- "Built for" faces: float, tap, and story change ---------- */
 .lt-person { animation: lt-float 6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.1s); transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1); }
 .lt-person:active { transform: scale(.88) !important; transition-duration: 90ms; }
@@ -613,3 +606,37 @@ label.consent-row { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .lt-person, .lt-person-ripple, .lt-quote-pop, .lt-quote-enter > * { animation: none; }
 }
+
+/* ---------- Live leaderboard (XP ticks up like a price ticker) ---------- */
+.lt-leader-board { --row: 54px; position: relative; height: calc(var(--row) * var(--rows) + 8px); margin-top: 6px; }
+.lt-leaders .lt-leader { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--row) - 6px); overflow: visible; transform: translateY(calc(var(--rank) * var(--row))); transition: transform 700ms cubic-bezier(.65, 0, .25, 1), background-color 300ms var(--ease); }
+.lt-leader.top { z-index: 2; }
+.lt-leader-medal { display: inline-block; animation: lt-pop 480ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.lt-leader-name { display: flex; align-items: center; gap: 8px; }
+.lt-leader-up { padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, #30d158 22%, transparent); color: #1f9d45; font: 700 10.5px/1 var(--font); animation: lt-fade-out 2.4s ease forwards; }
+.lt-leader-xp { position: relative; min-width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
+.lt-tick { display: inline-block; }
+.lt-coin-pop { position: absolute; right: 0; top: -4px; display: inline-flex; align-items: center; gap: 4px; color: #1f9d45; font: 700 12px/1 var(--font); white-space: nowrap; pointer-events: none; animation: lt-coin-up 1.1s cubic-bezier(.2, .7, .2, 1) forwards; }
+.lt-coin { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c2, #f5c542 45%, #c8901a); box-shadow: inset 0 0 0 1.5px #b07c10; animation: lt-coin-spin 1.1s linear; }
+.lt-leader-flash { position: absolute; inset: 0; border-radius: 12px; background: color-mix(in srgb, #30d158 18%, transparent); pointer-events: none; animation: lt-fade-out 900ms ease forwards; }
+.lt-leader-live { display: flex; align-items: center; gap: 8px; margin: 6px 12px 0; color: var(--label-2); font: 400 12px/1 var(--lt-mono, monospace); }
+.lt-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 0 rgb(48 209 88 / .6); animation: lt-live 1.6s ease-out infinite; }
+:root[data-theme='dark'] .lt-leader-up, :root[data-theme='dark'] .lt-coin-pop { color: #4ee07a; }
+@keyframes lt-coin-up { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 20% { opacity: 1; transform: translateY(-14px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes lt-coin-spin { from { transform: rotateY(0); } to { transform: rotateY(720deg); } }
+@keyframes lt-fade-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lt-live { 70% { box-shadow: 0 0 0 7px rgb(48 209 88 / 0); } 100% { box-shadow: 0 0 0 0 rgb(48 209 88 / 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .lt-leaders .lt-leader, .lt-leader-medal, .lt-coin-pop, .lt-coin, .lt-leader-flash, .lt-live-dot, .lt-leader-up { animation: none; transition: none; }
+}
+
+/* ---------- Floating "Get the app" side button ---------- */
+.ig-fab { position: fixed; right: 18px; bottom: 24px; z-index: 60; display: inline-flex; align-items: center; gap: 0; height: 56px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--ink); color: var(--on-ink); box-shadow: 0 14px 30px -10px rgb(0 0 0 / .45); cursor: pointer; font: 600 14px/1 var(--font); opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none; transition: opacity 260ms var(--ease), transform 320ms cubic-bezier(.34, 1.56, .64, 1), gap 240ms var(--ease); }
+.ig-fab.show { opacity: 1; transform: none; pointer-events: auto; }
+.ig-fab .icon { font-size: 24px; }
+.ig-fab-dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 2px var(--ink); }
+.ig-fab-label { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width 280ms var(--ease); }
+.ig-fab:hover, .ig-fab:focus-visible { gap: 10px; }
+.ig-fab:hover .ig-fab-label, .ig-fab:focus-visible .ig-fab-label { max-width: 160px; }
+.ig-fab:focus-visible { outline: 3px solid var(--tint); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ig-fab, .ig-fab-label { transition: none; } }
