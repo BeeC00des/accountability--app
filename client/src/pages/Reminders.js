@@ -185,6 +185,9 @@ export default function Inbox() {
                             <span className="badge badge-dot" />
                           </button>
                         )}
+                        <button type="button" className="icon-btn state-layer" onClick={() => remove(reminder)} aria-label="Delete this message" title="Delete">
+                          <Icon name="delete" />
+                        </button>
                         <Menu
                           label="Message actions"
                           items={[

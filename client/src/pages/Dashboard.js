@@ -95,7 +95,7 @@ function MonthCalendar({ completedDays, monthStart }) {
 
 export default function Today() {
   const { user, updateUser } = useAuth();
-  const { notify, streakOpen, setStreakOpen } = useApp();
+  const { notify, streakOpen, setStreakOpen, setUnread } = useApp();
   const [yearCounter, setYearCounter] = useState(null);
   const [completedGoals, setCompletedGoals] = useState([]);
   const [dismissedWins, setDismissedWins] = useState(() => { try { return JSON.parse(window.localStorage.getItem(WINS_KEY) || '[]'); } catch { return []; } });
@@ -104,6 +104,21 @@ export default function Today() {
   const [friends, setFriends] = useState([]);
   const [inbox, setInbox] = useState([]);
   const [inboxCount, setInboxCount] = useState(0);
+  // Delete a reminder straight from the Today card (it disappears at once; it comes back if the server says no).
+  const deleteReminder = async reminder => {
+    const before = inbox;
+    setInbox(current => current.filter(item => item._id !== reminder._id));
+    setInboxCount(count => Math.max(0, count - 1));
+    try {
+      await API.delete(`/reminders/${reminder._id}`);
+      if (!reminder.isRead) setUnread?.(count => Math.max(0, count - 1));
+      notify('Reminder deleted');
+    } catch (deleteError) {
+      setInbox(before);
+      setInboxCount(count => count + 1);
+      notify(apiError(deleteError, 'Could not delete this reminder.'));
+    }
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [quickId, setQuickId] = useState('');
@@ -389,13 +404,16 @@ export default function Today() {
               {inbox.map(reminder => {
                 const automated = reminder.type === 'automated';
                 return (
-                  <li key={reminder._id}>
+                  <li key={reminder._id} className="dash-reminder">
                     <button type="button" className="list-item three-line state-layer" onClick={() => navigate('/inbox')}>
                       <Avatar name={reminder.from?.name} icon={automated ? 'alarm' : reminder.type === 'encouragement' ? 'celebration' : undefined} size="sm" />
                       <span className="list-item-content">
                         <span className="list-item-overline">{automated ? 'Daily reminder' : reminder.from?.name || 'A friend'} · {relativeTime(reminder.createdAt)}</span>
                         <span className="list-item-supporting clamp-2">{reminder.message}</span>
                       </span>
+                    </button>
+                    <button type="button" className="icon-btn state-layer dash-reminder-delete" onClick={() => deleteReminder(reminder)} aria-label="Delete this reminder" title="Delete">
+                      <Icon name="delete" />
                     </button>
                   </li>
                 );

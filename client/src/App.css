@@ -1367,3 +1367,23 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
 .push-card-text { display: grid; flex: 1 1 240px; gap: 2px; min-width: 0; }
 .push-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 599px) { .push-card-actions, .push-card-actions .btn { width: 100%; justify-content: center; } }
+
+/* Report header: title on its own line, then one aligned row — date and time on the left, period and PDF on the right. */
+.rd-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 20px; }
+.rd-hello { display: contents; }
+.rd-title { grid-column: 1 / -1; }
+.rd-now { margin: 0; gap: 10px; }
+.rd-now-pill { min-height: 46px; padding: 0 16px; gap: 8px; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--separator); line-height: 1; }
+.rd-now-pill .icon { font-size: 18px; }
+.rd-actions { justify-content: flex-end; flex-wrap: nowrap; }
+@media (max-width: 899px) {
+  .rd-header { grid-template-columns: minmax(0, 1fr); }
+  .rd-actions { justify-content: flex-start; flex-wrap: wrap; }
+}
+@media (max-width: 599px) { .rd-now-pill { flex: 1; justify-content: center; } }
+
+/* Today card: delete button beside each daily reminder */
+.dash-reminder { display: flex; align-items: center; gap: 4px; }
+.dash-reminder > .list-item { flex: 1; min-width: 0; }
+.dash-reminder-delete { flex: none; color: var(--label-2); }
+.dash-reminder-delete:hover { color: var(--danger, #d92d20); }
