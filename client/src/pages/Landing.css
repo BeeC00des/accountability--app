@@ -685,3 +685,19 @@ label.consent-row { cursor: pointer; }
   .lt .landing-header-inner { height: 76px; }
   .lt-hero { padding-top: 124px; }
 }
+
+/* Sound on/off, inside the check-in phone next to the close button */
+.lt-sound { position: absolute; top: 8px; right: 38px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .6); color: inherit; cursor: pointer; transition: transform 160ms var(--ease), background-color 200ms var(--ease); }
+.lt-sound .icon { font-size: 15px; }
+.lt-sound:hover { transform: scale(1.08); }
+.lt-sound:active { transform: scale(.9); }
+.lt-sound.off { background: #111111; color: #fff; }
+.lt-sound:focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; }
+:root[data-theme='dark'] .lt-sound { background: rgb(255 255 255 / .1); }
+:root[data-theme='dark'] .lt-sound.off { background: var(--lime); color: var(--on-lime); }
+
+/* Each mood "taps" as it lights up */
+.lt-moods .lt-tapped { position: relative; animation: lt-tap 420ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.lt-moods .lt-tapped::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px currentColor; opacity: 0; animation: lt-ripple 600ms cubic-bezier(.2, .7, .2, 1); }
+@keyframes lt-tap { 0% { transform: scale(1); } 35% { transform: scale(.86); } 100% { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .lt-moods .lt-tapped, .lt-moods .lt-tapped::after { animation: none; } }

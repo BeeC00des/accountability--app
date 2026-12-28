@@ -17,7 +17,7 @@ export const ACCENT_PRESETS = [
   { value: 'graphite', label: 'Graphite', hex: '#b8bec6' }
 ];
 const presetHex = value => ACCENT_PRESETS.find(preset => preset.value === value)?.hex;
-export const accentHex = accent => presetHex(accent) || (/^#[0-9a-f]{6}$/i.test(accent || '') ? accent : '#d8f36a');
+export const accentHex = accent => presetHex(accent) || (/^#[0-9a-f]{6}$/i.test(accent || '') ? accent : '#b9a5ff');
 
 /* ---------- color math ---------- */
 const toRgb = hex => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16));
@@ -83,7 +83,7 @@ export const ThemeProvider = ({ children }) => {
   const { user, updateUser } = useAuth();
   // Light by default for everyone; dark only if the visitor chose it. (An old stored 'system' counts as the default.)
   const [theme, setTheme] = useState(() => (read('accountable-theme', 'light') === 'dark' ? 'dark' : 'light'));
-  const [accent, setAccentState] = useState(() => read('accountable-accent', 'lime'));
+  const [accent, setAccentState] = useState(() => read('accountable-accent', 'lavender'));
   const [system, setSystem] = useState(systemMode);
   const mode = theme === 'system' ? system : theme;
 

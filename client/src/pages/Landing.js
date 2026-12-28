@@ -55,7 +55,10 @@ const FEATURES_RIGHT = [
 // Illustrative examples of who the app is for. These are not customer reviews.
 /* Soft UI "tap" made with Web Audio: no file to download, quiet, and skipped if audio isn't available. */
 let tapAudio = null;
+const SOUND_KEY = 'keeptab-landing-sound';
+let soundOn = typeof window === 'undefined' || window.localStorage?.getItem(SOUND_KEY) !== 'off';
 const playTap = () => {
+  if (!soundOn) return;
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
@@ -98,14 +101,32 @@ function CheckinMock() {
   }, [mood, visible]);
   return (
     <div ref={box} className="lt-checkin">
-      <span className="lt-close"><Icon name="close" /></span>
-      <strong key={mood} className="lt-cheer">{CHEERS[mood]}</strong>
-      <span className="lt-progress"><span style={{ width: `${(mood + 1) * 20}%` }} /></span>
-      <span className="lt-caps">How did today go?</span>
-      <span className="lt-wave" />
-      <span className="lt-moods">{MOODS.map((item, index) => <span key={item} className={index === mood ? 'on' : ''}>{item}</span>)}</span>
-      <span className="lt-note"><Icon name="info" />Every check-in keeps your streak alive</span>
+      <SoundToggle />
+      <span className="lt-close" aria-hidden="true"><Icon name="close" /></span>
+      <strong key={mood} className="lt-cheer" aria-hidden="true">{CHEERS[mood]}</strong>
+      <span className="lt-progress" aria-hidden="true"><span style={{ width: `${(mood + 1) * 20}%` }} /></span>
+      <span className="lt-caps" aria-hidden="true">How did today go?</span>
+      <span className="lt-wave" aria-hidden="true" />
+      <span className="lt-moods" aria-hidden="true">{MOODS.map((item, index) => <span key={index === mood ? `${item}-on` : item} className={index === mood ? 'on lt-tapped' : ''}>{item}</span>)}</span>
+      <span className="lt-note" aria-hidden="true"><Icon name="info" />Every check-in keeps your streak alive</span>
     </div>
+  );
+}
+
+/* Header speaker button: turns the tap sounds on or off, remembered on this device. */
+function SoundToggle() {
+  const [on, setOn] = useState(soundOn);
+  const toggle = () => {
+    const next = !on;
+    soundOn = next;
+    setOn(next);
+    try { window.localStorage.setItem(SOUND_KEY, next ? 'on' : 'off'); } catch { /* private mode */ }
+    if (next) playTap();
+  };
+  return (
+    <button type="button" className={`lt-sound${on ? '' : ' off'}`} onClick={toggle} aria-pressed={!on} aria-label={on ? 'Mute sounds' : 'Turn sounds on'} title={on ? 'Mute sounds' : 'Sounds off'}>
+      <Icon name={on ? 'volume_up' : 'volume_off'} />
+    </button>
   );
 }
 
@@ -114,7 +135,7 @@ const PEOPLE = [
   { name: 'Kemi Saver', role: 'The saver', text: 'Kemi is saving for Lisbon. She checks in every payday, her streak keeps her honest, and a friendly challenge with a colleague keeps it fun.', spot: 'p2' },
   { name: 'Tunde Reader', role: 'The reader', text: 'Tunde wants to read 24 books this year. Twenty pages a day is his step, and his friends can see when he’s checked in.', spot: 'p3' },
   { name: 'Zara Founder', role: 'The founder', text: 'Zara keeps a quarter board for her start-up and books a mentor through Community whenever the plan stalls.', spot: 'p4' },
-  { name: 'Musa Mover', role: 'The mover', text: 'Musa made a half-year board for his move abroad. Small weekly steps turn a daunting list into something he can actually do.', spot: 'p5' },
+  { name: 'Toni Mover', role: 'The mover', text: 'Toni made a half-year board for his move abroad. Small weekly steps turn a daunting list into something he can actually do.', spot: 'p5' },
   { name: 'Lola Calm', role: 'The calm seeker', text: 'Lola’s board is all words: “Rest, slow mornings, no phone at dinner.” A daily check-in with a mood keeps her gentle with herself.', spot: 'p6' }
 ];
 
@@ -340,7 +361,6 @@ export default function Landing() {
   const [person, setPerson] = useState(0);
   const [pulse, setPulse] = useState(0);
   const peopleStage = useRef(null);
-  const [peoplePaused, setPeoplePaused] = useState(false);
   const [peopleVisible, setPeopleVisible] = useState(false);
   const [peopleTick, setPeopleTick] = useState(0);
 
@@ -353,9 +373,9 @@ export default function Landing() {
     return () => observer.disconnect();
   }, []);
 
-  // Move to the next story every few seconds (with the tap sound) while it's on screen and not hovered.
+  // Move to the next story every few seconds, with the tap sound, while it's on screen.
   useEffect(() => {
-    if (!peopleVisible || peoplePaused || document.hidden) return undefined;
+    if (!peopleVisible || document.hidden) return undefined;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     const timer = setTimeout(() => {
       playTap();
@@ -363,7 +383,7 @@ export default function Landing() {
       setPulse(count => count + 1);
     }, 4500);
     return () => clearTimeout(timer);
-  }, [person, peopleTick, peopleVisible, peoplePaused]);
+  }, [person, peopleTick, peopleVisible]);
   const tabRefs = useRef([]);
 
   /* ---------- How it works: auto-swiping carousel ---------- */
@@ -658,7 +678,7 @@ export default function Landing() {
             </div>
             <div className="lt-features">
               <ul className="lt-feature-list" role="list">{FEATURES_LEFT.map(featureCard)}</ul>
-              <div className="lt-features-phone" aria-hidden="true">
+              <div className="lt-features-phone">
                 <Phone className="lt-phone-theme">
                   <CheckinMock />
                 </Phone>
@@ -675,7 +695,7 @@ export default function Landing() {
             <Title id="people-heading" lead="Every kind of" accent="goal." />
             <p className="lt-sub">A few examples of how people use keeptab. Tap a face to read their story.</p>
           </div>
-          <div ref={peopleStage} className="landing-container lt-people-stage" onMouseEnter={() => setPeoplePaused(true)} onMouseLeave={() => setPeoplePaused(false)} onFocus={() => setPeoplePaused(true)} onBlur={() => setPeoplePaused(false)}>
+          <div ref={peopleStage} className="landing-container lt-people-stage">
             <div className="lt-people-picks" role="group" aria-label="Choose an example">
               {PEOPLE.map((item, index) => (
                 <button key={item.name} type="button" style={{ '--i': index }} className={`lt-person ${item.spot}${person === index ? ' on' : ''}`} onClick={() => { playTap(); if (person !== index) setPerson(index); setPulse(count => count + 1); setPeopleTick(count => count + 1); }} aria-pressed={person === index} aria-label={item.role} title={item.role}>

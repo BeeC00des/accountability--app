@@ -18,7 +18,6 @@ const RANGE_KEY = 'accountable-report-range';
 const readRange = () => { try { return window.localStorage.getItem(RANGE_KEY) || 'week'; } catch { return 'week'; } };
 const shortDate = (key, withYear) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
 const rangeText = report => `${shortDate(report.start)} – ${shortDate(report.end, true)}`;
-const greeting = hour => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
 /** Round a chart maximum up to a tidy number so the axis reads 0 · half · max. */
 const niceMax = value => {
   if (value <= 4) return 4;
@@ -40,20 +39,17 @@ function DeltaChip({ now, before, unit = '' }) {
   );
 }
 
-/** Header strip: greeting, live date and time, period picker and PDF export. */
-function ReportHeader({ name, report, range, onRange, onExport, exporting, disabled }) {
+/** Header strip: "Wrap up" title, live date and time, period picker and PDF export. */
+function ReportHeader({ report, range, onRange, onExport, exporting, disabled }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30 * 1000);
     return () => clearInterval(timer);
   }, []);
-  // "AYODEJI OBAJULUWA" → "Ayodeji", "user" → "User"
-  const word = (name || '').trim().split(/\s+/)[0];
-  const first = word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : 'there';
   return (
     <header className="rd-header">
       <div className="rd-hello">
-        <h2 id="report-title" className="rd-title">{greeting(now.getHours())}, {first}</h2>
+        <h2 id="report-title" className="rd-title">Wrap up</h2>
         <p className="rd-now">
           <span className="rd-now-pill"><Icon name="calendar_today" size="16" /><time dateTime={now.toISOString().slice(0, 10)}>{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time></span>
           <span className="rd-now-pill"><Icon name="schedule" size="16" /><time dateTime={now.toISOString()}>{now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</time></span>
@@ -333,7 +329,7 @@ export default function ReportCard({ snapshot }) {
 
   return (
     <section className="report-card report-dash" aria-labelledby="report-title" aria-busy={loading}>
-      <ReportHeader name={snapshot?.name} report={report} range={range} onRange={choose} onExport={downloadPdf} exporting={pdfBusy} disabled={!report || loading} />
+      <ReportHeader report={report} range={range} onRange={choose} onExport={downloadPdf} exporting={pdfBusy} disabled={!report || loading} />
 
       {error && <p className="inline-error" role="alert"><Icon name="error" />{error} <button type="button" className="link-btn" onClick={() => load(range)}>Try again</button></p>}
       {!report && loading && <Spinner label="Building your report" />}
