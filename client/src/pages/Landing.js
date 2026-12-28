@@ -53,6 +53,29 @@ const FEATURES_RIGHT = [
 ];
 
 // Illustrative examples of who the app is for. These are not customer reviews.
+/* Soft UI "tap" made with Web Audio: no file to download, quiet, and skipped if audio isn't available. */
+let tapAudio = null;
+const playTap = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    tapAudio = tapAudio || new AudioCtx();
+    if (tapAudio.state === 'suspended') tapAudio.resume();
+    const now = tapAudio.currentTime;
+    const osc = tapAudio.createOscillator();
+    const gain = tapAudio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1180, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    osc.connect(gain).connect(tapAudio.destination);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } catch { /* sound is optional */ }
+};
+
 const PEOPLE = [
   { name: 'Ada Runner', role: 'The runner', text: 'Ada is training for her first 10 km. A finish-line photo sits on her board, three runs a week are her steps, and her sister gets a nudge whenever she skips one.', spot: 'p1' },
   { name: 'Kemi Saver', role: 'The saver', text: 'Kemi is saving for Lisbon. She checks in every payday, her streak keeps her honest, and a friendly challenge with a colleague keeps it fun.', spot: 'p2' },
@@ -199,6 +222,7 @@ export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [story, setStory] = useState(0);
   const [person, setPerson] = useState(0);
+  const [pulse, setPulse] = useState(0);
   const tabRefs = useRef([]);
 
   /* ---------- How it works: auto-swiping carousel ---------- */
@@ -522,14 +546,15 @@ export default function Landing() {
           <div className="landing-container lt-people-stage">
             <div className="lt-people-picks" role="group" aria-label="Choose an example">
               {PEOPLE.map((item, index) => (
-                <button key={item.name} type="button" className={`lt-person ${item.spot}${person === index ? ' on' : ''}`} onClick={() => setPerson(index)} aria-pressed={person === index} aria-label={item.role} title={item.role}>
+                <button key={item.name} type="button" style={{ '--i': index }} className={`lt-person ${item.spot}${person === index ? ' on' : ''}`} onClick={() => { playTap(); if (person !== index) setPerson(index); setPulse(count => count + 1); }} aria-pressed={person === index} aria-label={item.role} title={item.role}>
                   <Avatar name={item.name} />
+                  {person === index && <span key={pulse} className="lt-person-ripple" aria-hidden="true" />}
                 </button>
               ))}
             </div>
             <figure className="lt-quote" aria-live="polite">
-              <div className="lt-quote-art"><Avatar name={PEOPLE[person].name} /></div>
-              <figcaption className="lt-quote-body">
+              <div className="lt-quote-art"><span key={person} className="lt-quote-pop"><Avatar name={PEOPLE[person].name} /></span></div>
+              <figcaption key={person} className="lt-quote-body lt-quote-enter">
                 <span className="lt-caps">Example · {PEOPLE[person].role}</span>
                 <p>{PEOPLE[person].text}</p>
               </figcaption>
