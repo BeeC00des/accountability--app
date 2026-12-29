@@ -82,6 +82,7 @@
 @media (min-width: 900px) { .page { max-width: 75vw; } }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .page-header p { margin-top: 6px; }
+.header-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 12px; }
 .see-all { color: var(--label-2); font: 500 14px/1 var(--font); text-decoration: none; }
 .see-all:hover { color: var(--label); text-decoration: underline; }
@@ -330,7 +331,9 @@
 }
 
 @media (max-width: 599px) {
-  .page-header { align-items: flex-start; margin-bottom: 18px; }
+  .page-header { align-items: flex-start; margin-bottom: 18px; flex-wrap: wrap; }
+  .header-actions { width: 100%; justify-content: flex-start; }
+  .header-actions > .btn { flex: 1 1 auto; }
   .page-header .headline-medium { font-size: 30px; }
   .today-side { grid-template-columns: minmax(0, 1fr); }
   .hero-title { font-size: 27px; }

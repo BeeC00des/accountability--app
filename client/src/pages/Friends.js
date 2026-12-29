@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { API } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { Avatar, ConfirmDialog, Dialog, EmptyState, ErrorBanner, Icon, LinearProgress, Menu, Spinner, TextField } from '../components/ui';
@@ -214,6 +214,7 @@ export default function Friends() {
           <h1 className="headline-medium">Friends</h1>
           <p className="body-large text-variant">Your accountability circle — nudge, cheer, and grow together.</p>
         </div>
+        <Link to="/leaderboard" className="btn btn-tonal state-layer"><Icon name="leaderboard" />See the leaderboard</Link>
       </header>
 
       {error && <ErrorBanner message={error} onRetry={load} />}

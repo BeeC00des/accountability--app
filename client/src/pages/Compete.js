@@ -213,7 +213,10 @@ export default function Compete() {
           <h1 className="headline-medium">Up for <span className="italic-accent">a challenge?</span></h1>
           <p className="body-large text-variant">Climb the leaderboard and book a friend for a healthy challenge.</p>
         </div>
-        <button type="button" className="btn btn-filled state-layer" onClick={() => setCompose({})} disabled={!friends.length}><Icon name="sports_score" />Challenge a friend</button>
+        <div className="header-actions">
+          <Link to="/leaderboard" className="btn btn-tonal state-layer"><Icon name="public" />Global leaderboard</Link>
+          <button type="button" className="btn btn-filled state-layer" onClick={() => setCompose({})} disabled={!friends.length}><Icon name="sports_score" />Challenge a friend</button>
+        </div>
       </header>
 
       {error && <ErrorBanner message={error} onRetry={load} />}
