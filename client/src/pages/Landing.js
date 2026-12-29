@@ -729,7 +729,7 @@ export default function Landing() {
                   <li><Icon name="event_available" />Book a challenge up to 30 days ahead</li>
                   <li><Icon name="redeem" />Rewards you agree on together</li>
                 </ul>
-                <Link to="/auth?mode=register" className="lt-btn lt-btn-ink">Challenge a friend<Icon name="arrow_forward" /></Link>
+                <Link to="/leaderboard" className="lt-btn lt-btn-ink">Challenge a friend<Icon name="arrow_forward" /></Link>
               </div>
               <LiveLeaderboard />
             </div>
