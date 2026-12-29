@@ -124,7 +124,6 @@ export default function SiteFooter() {
       <p className="landing-footer-tagline">Growing is easier when someone’s cheering you on.</p>
       <nav className="landing-footer-nav landing-footer-legal" aria-label="Legal">
         <Link to="/leaderboard">Leaderboard</Link>
-        <Link to="/store">Store</Link>
         <Link to="/changelog">Changelog</Link>
         <Link to="/privacy">Privacy Policy</Link>
         <button type="button" className="footer-link-btn" onClick={() => setDialog('consent')}>Consent Preferences</button>
