@@ -5,7 +5,7 @@
  *  - analytics: an anonymous visitor id so first-party page stats can count returning visitors (optional)
  */
 const CONSENT_KEY = 'accountable-consent';
-export const PREFERENCE_KEYS = ['accountable-theme', 'accountable-accent', 'accountable-sidebar-collapsed', 'accountable-setup-dismissed', 'accountable-reminder-set', 'accountable-studio', 'accountable-accent-pending', 'accountable-accent-v2'];
+export const PREFERENCE_KEYS = ['accountable-theme', 'accountable-accent', 'accountable-sidebar-collapsed', 'accountable-setup-dismissed', 'accountable-reminder-set', 'accountable-studio', 'accountable-accent-pending', 'accountable-accent-v2', 'accountable-accent-v3'];
 
 export const ANALYTICS_KEY = 'keeptab-visitor';
 

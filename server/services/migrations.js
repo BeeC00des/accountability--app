@@ -7,6 +7,11 @@ const MIGRATIONS = [
     id: '2026-12-accent-lime-to-lavender',
     // Lavender replaced lime as the default colour; accounts still on the old default move to the new one.
     run: async () => (await User.updateMany({ accent: 'lime' }, { $set: { accent: 'lavender' } })).modifiedCount
+  },
+  {
+    id: '2026-12-accent-lavender-to-lime',
+    // Lime is the default again; accounts on Lavender (the short-lived default) move back to lime.
+    run: async () => (await User.updateMany({ accent: 'lavender' }, { $set: { accent: 'lime' } })).modifiedCount
   }
 ];
 

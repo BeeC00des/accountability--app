@@ -85,7 +85,7 @@ const userSchema = new mongoose.Schema({
   // White-label dashboard color: a preset name or a #rrggbb hex.
   accent: {
     type: String,
-    default: 'lavender',
+    default: 'lime',
     match: [/^(lime|ocean|coral|lavender|mint|amber|graphite|#[0-9a-fA-F]{6})$/, 'Choose a valid color']
   },
   // Pinterest profiles/boards the user browses in the inspiration gallery.
