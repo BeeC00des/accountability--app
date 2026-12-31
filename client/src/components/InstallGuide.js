@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Dialog, Icon } from './ui';
 
 /* "Get the app" card for the landing page, plus a step-by-step guide with drawn screens per device. */
@@ -19,10 +19,46 @@ const useInstallPrompt = () => {
 };
 
 const DEVICES = [
-  { value: 'ios', label: 'iPhone / iPad', icon: 'phone_iphone' },
+  { value: 'ios', label: 'iPhone', more: ' / iPad', icon: 'phone_iphone' },
   { value: 'android', label: 'Android', icon: 'phone_android' },
   { value: 'computer', label: 'Computer', icon: 'laptop_mac' }
 ];
+
+/** The visitor's own device, so the guide opens on the right steps. iPads report themselves as a Mac with touch. */
+const detectDevice = () => {
+  const ua = window.navigator.userAgent || '';
+  if (/android/i.test(ua)) return 'android';
+  if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && window.navigator.maxTouchPoints > 1)) return 'ios';
+  return 'computer';
+};
+
+const NOTES = {
+  ios: 'Use Safari. Reminders need iOS 16.4 or later.',
+  android: 'Use Chrome or Samsung Internet.',
+  computer: 'Works in Chrome, Edge and Safari on Mac.'
+};
+
+const BENEFITS = [
+  { icon: 'storefront', text: 'No app store' },
+  { icon: 'notifications_active', text: 'Daily reminders' },
+  { icon: 'fullscreen', text: 'Full screen' }
+];
+
+/** How many steps fit side by side: 1 on phones, 2 on tablets, all of them (no swiping) on larger screens. */
+const perViewFor = () => {
+  if (window.matchMedia?.('(max-width: 640px)').matches) return 1;
+  if (window.matchMedia?.('(max-width: 899px)').matches) return 2;
+  return 0;
+};
+const usePerView = () => {
+  const [perView, setPerView] = useState(perViewFor);
+  useEffect(() => {
+    const onResize = () => setPerView(perViewFor());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return perView;
+};
 
 /* ---------- Drawn screens (decorative; every step also has text) ---------- */
 const AppIcon = ({ label = true }) => (
@@ -166,9 +202,16 @@ const STEPS = {
 };
 
 export function InstallGuideDialog({ onClose }) {
-  const [device, setDevice] = useState('ios');
+  const [device, setDevice] = useState(detectDevice);
+  const [index, setIndex] = useState(0);
+  const listRef = useRef(null);
   const prompt = useInstallPrompt();
+  const perView = usePerView();
   const steps = STEPS[device];
+  const swipe = perView > 0;
+  const last = swipe ? Math.max(0, steps.length - perView) : 0;
+  const canInstall = prompt && device !== 'ios';
+
   const installNow = async () => {
     if (!prompt) return;
     prompt.prompt();
@@ -176,36 +219,83 @@ export function InstallGuideDialog({ onClose }) {
     if (choice?.outcome === 'accepted') onClose();
   };
 
-  return (
-    <Dialog wide="xl" icon="install_mobile" title="Add keeptab to your Home Screen" description="Free, and takes 20 seconds." onClose={onClose}
-      actions={<>
+  const goTo = useCallback(target => {
+    const list = listRef.current;
+    const item = list?.children[target];
+    if (!item) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ left: item.offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+    setIndex(target);
+  }, []);
+
+  // Follow the visitor's own swipes.
+  const onScroll = () => {
+    const list = listRef.current;
+    if (!list || !swipe) return;
+    const width = list.children[0]?.getBoundingClientRect().width || 1;
+    const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+    setIndex(Math.min(last, Math.max(0, Math.round(list.scrollLeft / (width + gap)))));
+  };
+
+  // A new device starts again from step 1.
+  useEffect(() => { setIndex(0); listRef.current?.scrollTo({ left: 0 }); }, [device, perView]);
+
+  const actions = swipe
+    ? (
+      <>
+        {index > 0
+          ? <button type="button" className="btn btn-text state-layer" onClick={() => goTo(index - 1)}><Icon name="arrow_back" />Back</button>
+          : <button type="button" className="btn btn-text state-layer" onClick={onClose}>Not now</button>}
+        <span className="spacer" />
+        {canInstall && index === last && <button type="button" className="btn btn-tonal state-layer" onClick={installNow}><Icon name="download" />Install now</button>}
+        {index < last
+          ? <button type="button" className="btn btn-filled state-layer" onClick={() => goTo(index + 1)}>Next<Icon name="arrow_forward" /></button>
+          : <button type="button" className="btn btn-filled state-layer" onClick={onClose}><Icon name="check" />Got it</button>}
+      </>
+    )
+    : (
+      <>
         <span className="spacer" />
         <button type="button" className="btn btn-text state-layer" onClick={onClose}>Done</button>
-        {prompt && device !== 'ios' && <button type="button" className="btn btn-filled state-layer" onClick={installNow}><Icon name="download" />Install now</button>}
-      </>}
-    >
+        {canInstall && <button type="button" className="btn btn-filled state-layer" onClick={installNow}><Icon name="download" />Install now</button>}
+      </>
+    );
+
+  return (
+    <Dialog wide="xl" icon="install_mobile" title="Add keeptab to your Home Screen" description="Free, and takes 20 seconds." onClose={onClose} actions={actions}>
+      <ul className="ig-benefits" role="list">
+        {BENEFITS.map(item => <li key={item.text}><Icon name={item.icon} size="16" />{item.text}</li>)}
+      </ul>
       <div className="ig-devices" role="radiogroup" aria-label="Your device">
         {DEVICES.map(item => (
           <button key={item.value} type="button" role="radio" aria-checked={device === item.value} className={`ig-device state-layer${device === item.value ? ' selected' : ''}`} onClick={() => setDevice(item.value)}>
-            <Icon name={item.icon} />{item.label}
+            <Icon name={item.icon} /><span>{item.label}{item.more && <span className="ig-device-more">{item.more}</span>}</span>
           </button>
         ))}
       </div>
-      {prompt && device !== 'ios' && <p className="ig-fast"><Icon name="bolt" size="18" />Or install in one click with <b>Install now</b>.</p>}
-      <ol className={`ig-steps cols-${steps.length}`} role="list">
-        {steps.map((step, index) => {
+      {canInstall && <p className="ig-fast"><Icon name="bolt" size="18" /><span>Or install in one tap with <b>Install now</b>.</span></p>}
+      <ol ref={listRef} className={`ig-steps cols-${steps.length}${swipe ? ' swipe' : ''}`} role="list" onScroll={onScroll} aria-label={`${steps.length} steps`}>
+        {steps.map((step, stepIndex) => {
           const Screen = SCREENS[step.screen];
+          const hidden = swipe && (stepIndex < index || stepIndex >= index + perView);
           return (
-            <li key={step.screen} className="ig-step">
+            <li key={step.screen} className="ig-step" aria-hidden={hidden || undefined}>
               <div className="ig-visual"><Screen /></div>
-              <span className="ig-num" aria-hidden="true">{index + 1}</span>
-              <h3 className="ig-step-title"><span className="visually-hidden">Step {index + 1}: </span>{step.title}</h3>
+              <span className="ig-num" aria-hidden="true">{stepIndex + 1}</span>
+              <h3 className="ig-step-title"><span className="visually-hidden">Step {stepIndex + 1} of {steps.length}: </span>{step.title}</h3>
               <p className="ig-step-text">{step.text}</p>
             </li>
           );
         })}
       </ol>
-      {device === 'ios' && <p className="ig-note"><Icon name="info" size="18" />Use Safari. Reminders need iOS 16.4+.</p>}
+      {swipe && last > 0 && (
+        <div className="ig-pager" role="group" aria-label="Steps">
+          {Array.from({ length: last + 1 }, (_, dot) => (
+            <button key={dot} type="button" className={`ig-pager-dot${dot === index ? ' on' : ''}`} onClick={() => goTo(dot)} aria-label={perView === 1 ? `Step ${dot + 1}` : `Steps ${dot + 1} and ${dot + 2}`} aria-current={dot === index ? 'step' : undefined} />
+          ))}
+        </div>
+      )}
+      <p className="ig-note"><Icon name="info" size="18" /><span>{NOTES[device]}</span></p>
     </Dialog>
   );
 }
@@ -231,13 +321,15 @@ export default function InstallCard() {
   );
 }
 
-/** Icon-only "Get the app" button fixed to the side of the screen; it appears once the visitor scrolls. */
+/** Icon-only "Get the app" button fixed to the side of the screen: always shown on phones, slides in on scroll on larger screens. */
 export function InstallFab() {
   const [open, setOpen] = useState(false);
   const [show, setShow] = useState(false);
   const [installed] = useState(isStandalone);
   useEffect(() => {
-    const onScroll = () => setShow(window.scrollY > 160);
+    // Phones and tablets always see it; on a laptop it slides in once the visitor scrolls.
+    const small = window.matchMedia?.('(max-width: 767px)');
+    const onScroll = () => setShow(Boolean(small?.matches) || window.scrollY > 160);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);

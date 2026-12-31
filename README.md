@@ -25,3 +25,11 @@ keeptab is a private project in active development. Access is by invitation whil
 Copyright © 2026 keeptab. All rights reserved.
 
 This code is proprietary and confidential. No part of it may be copied, modified, distributed or used without written permission from the owner.
+
+Task
+
+#forget password 
+#admin - for me
+#email roll out automation for customers
+
+

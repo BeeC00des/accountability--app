@@ -347,7 +347,10 @@
   .toolbar .segmented { width: 100%; }
   .toolbar .segmented button { flex: 1 1 0; }
   .inbox-toolbar > .btn { align-self: flex-end; margin-top: -4px; }
-  .inbox-toolbar .chip-set { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+  .inbox-toolbar { min-width: 0; max-width: 100%; }
+  .inbox-toolbar .chip-set { flex-wrap: nowrap; min-width: 0; max-width: calc(100% + 32px); overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+  .inbox-toolbar .chip-set::-webkit-scrollbar { display: none; }
+  .inbox-toolbar .chip { flex: none; }
   .friend-row { flex-wrap: wrap; }
   .friend-row .list-item-trailing { width: 100%; justify-content: flex-end; }
   .message-row { gap: 12px; padding-right: 2px; }
@@ -375,7 +378,7 @@
 .photo-editor-error { margin: 0; }
 .account-card { margin-bottom: 24px; padding: 20px 12px 10px; }
 .account-card > .card-title { margin: 0 8px 8px; }
-.settings-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.settings-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 .settings-list > li + li .settings-row::before { position: absolute; top: 0; right: 12px; left: 58px; height: 1px; background: var(--separator); content: ''; }
 .settings-row { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 8px 8px 10px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--label); text-align: left; cursor: pointer; }
 .settings-row:hover { background: var(--fill-2); }

@@ -443,3 +443,7 @@ button.list-item { width: 100%; border: 0; background: transparent; text-align: 
 .menu-header { display: flex; align-items: center; gap: 12px; padding: 10px 12px 12px; }
 .menu-header .list-item-content { gap: 0; }
 .avatar-xl { width: 96px; height: 96px; font-size: 34px; }
+
+/* Never let one wide element push a phone page sideways (the browser would zoom the whole page out). */
+html, body { max-width: 100%; overflow-x: clip; }
+img, video, svg, canvas { max-width: 100%; }
