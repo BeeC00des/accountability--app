@@ -10,6 +10,7 @@ const { refreshStreak } = require('../services/activity');
 const { protect } = require('../middleware/auth');
 const { isValidTimeZone } = require('../utils/timezone');
 
+const { isAllowedOrigin, primarySite } = require('../utils/sites');
 const router = express.Router();
 
 const normalizeTime = value => {
@@ -186,9 +187,8 @@ router.post('/forgot-password', [body('email').isEmail().normalizeEmail().withMe
     await User.updateOne({ _id: user._id }, { passwordResetToken: hashToken(token), passwordResetExpires: new Date(Date.now() + RESET_TTL_MS), passwordResetRequestedAt: new Date() });
 
     // Link back to the site the request came from (if it's one of ours), else the public site.
-    const allowed = (process.env.CLIENT_URL || 'http://localhost:3000').split(',').map(url => url.trim().replace(/\/+$/, '')).filter(Boolean);
-    const origin = String(req.headers.origin || '').replace(/\/+$/, '');
-    const base = allowed.includes(origin) ? origin : (process.env.PUBLIC_SITE_URL || allowed[0] || 'http://localhost:3000').trim().replace(/\/+$/, '');
+    const origin = String(req.headers.origin || '').replace(/\/+$/, '').toLowerCase();
+    const base = isAllowedOrigin(origin) ? origin : primarySite();
     const link = `${base}/reset-password?token=${token}`;
     // Sent in the background: the reply is instant and identical whether or not the account exists.
     sendMail({

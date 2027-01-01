@@ -1,4 +1,17 @@
 {
+  "redirects": [
+    {
+      "source": "/:path((?!service-worker\\.js$).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "keeptab-omega.vercel.app"
+        }
+      ],
+      "destination": "https://www.keeptab.co/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

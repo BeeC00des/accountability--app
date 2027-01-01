@@ -30,9 +30,10 @@ const { sendDailyReminders } = require('./services/reminderService');
 
 const app = express();
 app.disable('x-powered-by'); // don't advertise the server framework
-// CLIENT_URL may list several sites, comma-separated; a trailing slash is ignored.
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000').split(',').map(url => url.trim().replace(/\/+$/, '')).filter(Boolean);
-app.use(cors({ origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins, credentials: true }));
+// CLIENT_URL lists the sites allowed to call the API (see utils/sites.js for the forgiving format).
+const { allowedOrigins, isAllowedOrigin } = require('./utils/sites');
+console.log(`🌐 Allowed sites: ${allowedOrigins().join(', ')}`);
+app.use(cors({ origin: (origin, done) => done(null, !origin || isAllowedOrigin(origin)), credentials: true }));
 // Bachs webhooks are verified against the exact raw body, so this route skips the JSON parser.
 app.post('/api/payments/bachs/webhook', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => (mongoose.connection.readyState === 1 ? bachsWebhook(req, res) : res.status(503).json({ message: 'Database unavailable.' })));
 app.use(express.json({ limit: '1mb' })); // room for a resized photo upload (profile or vision board)
