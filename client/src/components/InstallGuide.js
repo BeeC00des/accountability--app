@@ -70,7 +70,7 @@ function PhoneScreen({ children, browser }) {
   return (
     <div className="ig-phone" aria-hidden="true">
       <span className="ig-notch" />
-      {browser && <span className="ig-url"><Icon name="lock" size="11" />keeptab-omega.vercel.app</span>}
+      {browser && <span className="ig-url"><Icon name="lock" size="11" />keeptab.co</span>}
       <div className="ig-screen">{children}</div>
     </div>
   );
@@ -110,14 +110,14 @@ const SCREENS = {
     <PhoneScreen>
       <div className="ig-confirm">
         <span className="ig-confirm-bar"><span>Cancel</span><b>Add to Home Screen</b><span className="ig-hot-text">Add<Tap /></span></span>
-        <span className="ig-confirm-app"><AppIcon label={false} /><span>keeptab<small>keeptab-omega.vercel.app</small></span></span>
+        <span className="ig-confirm-app"><AppIcon label={false} /><span>keeptab<small>keeptab.co</small></span></span>
       </div>
     </PhoneScreen>
   ),
   // Android · Chrome
   'android-1': () => (
     <PhoneScreen>
-      <span className="ig-url ig-url-chrome"><Icon name="lock" size="11" />keeptab-omega.vercel.app<span className="ig-hot ig-dots"><Icon name="more_vert" size="16" /><Tap /></span></span>
+      <span className="ig-url ig-url-chrome"><Icon name="lock" size="11" />keeptab.co<span className="ig-hot ig-dots"><Icon name="more_vert" size="16" /><Tap /></span></span>
       <Page />
     </PhoneScreen>
   ),
@@ -146,18 +146,18 @@ const SCREENS = {
   // Computer · Chrome / Edge
   'computer-1': () => (
     <div className="ig-laptop" aria-hidden="true">
-      <span className="ig-url ig-url-desk"><Icon name="lock" size="11" />keeptab-omega.vercel.app<span className="ig-hot ig-install"><Icon name="install_desktop" size="15" /><Tap /></span></span>
+      <span className="ig-url ig-url-desk"><Icon name="lock" size="11" />keeptab.co<span className="ig-hot ig-install"><Icon name="install_desktop" size="15" /><Tap /></span></span>
       <div className="ig-screen"><Page /></div>
     </div>
   ),
   'computer-2': () => (
     <div className="ig-laptop" aria-hidden="true">
-      <span className="ig-url ig-url-desk"><Icon name="lock" size="11" />keeptab-omega.vercel.app</span>
+      <span className="ig-url ig-url-desk"><Icon name="lock" size="11" />keeptab.co</span>
       <div className="ig-screen">
         <Page />
         <div className="ig-modal ig-modal-desk">
           <b>Install app?</b>
-          <span className="ig-confirm-app"><AppIcon label={false} /><span>keeptab<small>keeptab-omega.vercel.app</small></span></span>
+          <span className="ig-confirm-app"><AppIcon label={false} /><span>keeptab<small>keeptab.co</small></span></span>
           <span className="ig-modal-actions"><span className="ig-hot-text ig-filled">Install<Tap /></span><span>Cancel</span></span>
         </div>
       </div>
