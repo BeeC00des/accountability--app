@@ -476,7 +476,9 @@ export default function Landing() {
     else if (drag > start.width / 4 || (fast && drag > 0)) previous();
     setDrag(0);
   };
-  const year = new Date().getFullYear() + 1;
+  // The year people are planning: this year, until October, when next year's boards start.
+  const now = new Date();
+  const year = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
 
   useEffect(() => {
     const previous = document.title;
