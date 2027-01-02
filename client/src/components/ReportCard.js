@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { API } from '../context/AuthContext';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { API, useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { accentHex, useTheme } from '../context/ThemeContext';
 import { apiError, plural } from '../lib/format';
@@ -16,6 +16,7 @@ export const REPORT_RANGES = [
 ];
 const MOODS = { great: '😄', good: '🙂', okay: '😐', tough: '😣' };
 const RANGE_KEY = 'accountable-report-range';
+const VIEW_KEY = 'keeptab-report-view'; // 'recent' or a year, e.g. '2026'
 const readRange = () => { try { return window.localStorage.getItem(RANGE_KEY) || 'week'; } catch { return 'week'; } };
 const shortDate = (key, withYear) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
 /** "20 Dec 2026 – 2 Jan 2027" when the period crosses a new year, otherwise "27 Dec – 2 Jan 2027". */
@@ -44,7 +45,7 @@ function DeltaChip({ now, before, unit = '' }) {
 }
 
 /** Header strip: "Wrap up" title, live date and time, period picker and PDF export. */
-function ReportHeader({ report, range, onRange, onExport, exporting, disabled }) {
+function ReportHeader({ report, range, onRange, onExport, exporting, disabled, year }) {
   const [now, setNow] = useState(() => new Date());
   const today = useToday();
   useEffect(() => {
@@ -62,6 +63,13 @@ function ReportHeader({ report, range, onRange, onExport, exporting, disabled })
         </p>
       </div>
       <div className="rd-actions">
+        {year ? (
+          <span className="rd-range rd-range-static">
+            <Icon name="calendar_today" size="18" />
+            <span className="rd-range-text">{report ? rangeText(report) : 'Loading…'}</span>
+            <span className="rd-range-period">{report?.label || year}{report ? ` · ${rangeDays(report)} days` : ''}</span>
+          </span>
+        ) : (
         <label className="rd-range">
           <span className="visually-hidden">Report period</span>
           <Icon name="calendar_today" size="18" />
@@ -72,6 +80,7 @@ function ReportHeader({ report, range, onRange, onExport, exporting, disabled })
             {REPORT_RANGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
+        )}
         <button type="button" className="btn btn-filled state-layer rd-export" onClick={onExport} disabled={disabled || exporting}>
           <Icon name="download" />{exporting ? 'Creating…' : 'Download PDF'}
         </button>
@@ -285,6 +294,57 @@ function ActivityStatistics({ series, bucketWord }) {
   );
 }
 
+/** A year, month by month: days you showed up, check-ins, steps and XP, with the year's total. */
+function MonthlyTable({ report }) {
+  const rows = report.series;
+  const total = rows.reduce((sum, row) => ({ activeDays: sum.activeDays + (row.activeDays || 0), checkins: sum.checkins + row.checkins, steps: sum.steps + row.steps, xp: sum.xp + row.xp }), { activeDays: 0, checkins: 0, steps: 0, xp: 0 });
+  const best = Math.max(0, ...rows.map(row => row.activeDays || 0));
+  return (
+    <article className="rd-card rd-table-card" aria-labelledby="monthly-title">
+      <h3 id="monthly-title" className="rd-card-title">{report.year} month by month</h3>
+      <div className="rd-table-wrap">
+        <table className="rd-table">
+          <thead>
+            <tr><th scope="col">Month</th><th scope="col">Days showed up</th><th scope="col">Check-ins</th><th scope="col">Steps</th><th scope="col">XP</th></tr>
+          </thead>
+          <tbody>
+            {rows.map(row => (
+              <tr key={row.from} className={best && row.activeDays === best ? 'best' : undefined}>
+                <th scope="row">{row.label.replace(/ \d{4}$/, '')}{best && row.activeDays === best ? <span className="rd-best-tag">Best</span> : null}</th>
+                <td>
+                  <span className="rd-days-cell">
+                    <span className="rd-days-bar" aria-hidden="true"><span style={{ width: `${best ? ((row.activeDays || 0) / best) * 100 : 0}%` }} /></span>
+                    {row.activeDays || 0}
+                  </span>
+                </td>
+                <td>{row.checkins}</td>
+                <td>{row.steps}</td>
+                <td>{row.xp}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Total</th><td>{total.activeDays}</td><td>{total.checkins}</td><td>{total.steps}</td><td>{total.xp}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </article>
+  );
+}
+
+/** Recent | 2027 | 2026 … — the years since the account started, newest first. */
+function YearTabs({ years, view, onView }) {
+  return (
+    <div className="rd-year-tabs" role="tablist" aria-label="Report period">
+      {['recent', ...years].map(value => (
+        <button key={value} type="button" role="tab" aria-selected={String(view) === String(value)} className="rd-year-tab state-layer" onClick={() => onView(value)}>
+          {value === 'recent' ? <><Icon name="history" size="18" />Recent</> : value}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const WRAP_HIDDEN_KEY = 'keeptab-wrapped-hidden';
 
 /** "Your 2026, wrapped": last year's record, shown at the top of the report once the new year starts. */
@@ -344,26 +404,43 @@ export default function ReportCard({ snapshot }) {
   const { notify } = useApp();
   const accent = accentHex(useTheme().accent);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const { user } = useAuth();
   const [range, setRange] = useState(readRange);
+  const today = useToday();
+  // Every year since the account started, newest first (at least this year).
+  const thisYear = Number(today.slice(0, 4));
+  const firstYear = Math.min(thisYear, new Date(user?.createdAt || Date.now()).getFullYear());
+  const years = Array.from({ length: thisYear - firstYear + 1 }, (_, index) => thisYear - index);
+  const [view, setView] = useState(() => { try { return window.localStorage.getItem(VIEW_KEY) || 'recent'; } catch { return 'recent'; } });
+  const year = view !== 'recent' && years.includes(Number(view)) ? Number(view) : null;
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const meta = REPORT_RANGES.find(item => item.value === range) || REPORT_RANGES[0];
+  const meta = year
+    ? { value: 'year', label: String(year), previous: `same days in ${year - 1}` }
+    : REPORT_RANGES.find(item => item.value === range) || REPORT_RANGES[0];
 
-  const load = useCallback(async value => {
+  // Only the latest request may fill the report: switching tabs quickly must not show an older answer.
+  const latest = useRef(0);
+  const load = useCallback(async (value, forYear) => {
+    const ticket = latest.current + 1;
+    latest.current = ticket;
     setLoading(true);
     setError('');
     try {
-      const response = await API.get('/reports', { params: { range: value } });
-      setReport(response.data);
+      const response = await API.get('/reports', { params: forYear ? { year: forYear } : { range: value } });
+      if (ticket === latest.current) setReport(response.data);
     } catch (loadError) {
-      setError(apiError(loadError, 'Could not load your report.'));
+      if (ticket === latest.current) setError(apiError(loadError, 'Could not load your report.'));
     } finally {
-      setLoading(false);
+      if (ticket === latest.current) setLoading(false);
     }
   }, []);
-  const today = useToday();
-  useEffect(() => { load(range); }, [range, load, today]);
+  useEffect(() => { load(range, year); }, [range, year, load, today]);
+  const chooseView = value => {
+    setView(String(value));
+    try { window.localStorage.setItem(VIEW_KEY, String(value)); } catch { /* not remembered */ }
+  };
 
   const choose = value => {
     setRange(value);
@@ -386,16 +463,17 @@ export default function ReportCard({ snapshot }) {
 
   const t = report?.totals;
   const p = report?.previousTotals;
-  const bucketWord = range === 'quarter' ? 'week' : ['half', 'year'].includes(range) ? 'month' : 'day';
+  const bucketWord = year ? 'month' : range === 'quarter' ? 'week' : ['half', 'year'].includes(range) ? 'month' : 'day';
 
   return (
     <section className="report-card report-dash" aria-labelledby="report-title" aria-busy={loading}>
-      <ReportHeader report={report} range={range} onRange={choose} onExport={downloadPdf} exporting={pdfBusy} disabled={!report || loading} />
+      <ReportHeader report={report} range={range} onRange={choose} onExport={downloadPdf} exporting={pdfBusy} disabled={!report || loading} year={year} />
+      <YearTabs years={years} view={year || 'recent'} onView={chooseView} />
 
-      {error && <p className="inline-error" role="alert"><Icon name="error" />{error} <button type="button" className="link-btn" onClick={() => load(range)}>Try again</button></p>}
+      {error && <p className="inline-error" role="alert"><Icon name="error" />{error} <button type="button" className="link-btn" onClick={() => load(range, year)}>Try again</button></p>}
       {!report && loading && <Spinner label="Building your report" />}
 
-      <YearWrapped />
+      {!year && <YearWrapped />}
 
       {report && (
         <div className={`rd-body${loading ? ' is-loading' : ''}`}>
@@ -408,6 +486,7 @@ export default function ReportCard({ snapshot }) {
             <GoalPerformance report={report} previous={meta.previous} />
             <ActivityStatistics series={report.series} bucketWord={bucketWord} />
           </div>
+          {year && <MonthlyTable report={report} />}
         </div>
       )}
     </section>

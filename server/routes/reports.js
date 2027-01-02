@@ -106,7 +106,7 @@ const seriesFor = (range, { start, end }, activities) => {
   }
   return buckets.map(item => {
     const inside = activities.filter(activity => activity.dateKey >= item.from && activity.dateKey <= item.to);
-    return { ...item, checkins: inside.filter(a => a.type === 'checkin').length, steps: inside.filter(a => a.type === 'step').length, xp: inside.reduce((sum, a) => sum + a.points, 0) };
+    return { ...item, checkins: inside.filter(a => a.type === 'checkin').length, steps: inside.filter(a => a.type === 'step').length, xp: inside.reduce((sum, a) => sum + a.points, 0), activeDays: new Set(inside.map(a => a.dateKey)).size };
   });
 };
 
@@ -161,12 +161,24 @@ router.get('/wrapped', [query('year').optional().isInt({ min: 2020, max: 2100 })
 });
 
 // GET /api/reports?range=week|biweekly|month|quarter|half|year - Your progress report for a period vs the one before
-router.get('/', [query('range').optional().isIn(Object.keys(RANGES)).withMessage('Choose week, biweekly, month, quarter, half or year.'), handleValidation], async (req, res) => {
+router.get('/', [
+  query('range').optional().isIn(Object.keys(RANGES)).withMessage('Choose week, biweekly, month, quarter, half or year.'),
+  query('year').optional().isInt({ min: 2020, max: 2100 }).withMessage('Choose a year.').toInt(),
+  handleValidation
+], async (req, res) => {
   try {
-    const range = req.query.range || 'week';
     const timezone = req.user.timezone || 'UTC';
     const today = getLocalDateKey(new Date(), timezone);
-    const win = windowFor(range, today);
+    // A calendar year (1 Jan – 31 Dec, or to today for this year), compared with the same stretch of the year before.
+    const year = req.query.year || null;
+    if (year && `${year}-01-01` > today) return res.status(400).json({ message: `${year} hasn't started yet.` });
+    const range = year ? 'year' : (req.query.range || 'week');
+    const win = year
+      ? (() => {
+        const end = `${year}-12-31` < today ? `${year}-12-31` : today;
+        return { start: `${year}-01-01`, end, prevStart: `${year - 1}-01-01`, prevEnd: `${year - 1}${end.slice(4)}` };
+      })()
+      : windowFor(range, today);
     const [goals, activities] = await Promise.all([
       Goal.find({ owner: req.user._id, isActive: true }).select('title emoji frequency checkIns createdAt'),
       Activity.find({ user: req.user._id, dateKey: { $gte: win.prevStart, $lte: win.end } }).select('type dateKey points').lean()
@@ -177,7 +189,8 @@ router.get('/', [query('range').optional().isIn(Object.keys(RANGES)).withMessage
 
     res.json({
       range,
-      label: RANGES[range].label,
+      year,
+      label: year ? (win.end === today && !win.end.endsWith('12-31') ? `${year} so far` : String(year)) : RANGES[range].label,
       start: win.start,
       end: win.end,
       totals: totalsFor(current, activities, win.start, win.end),
