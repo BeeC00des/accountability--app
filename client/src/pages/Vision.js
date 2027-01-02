@@ -13,7 +13,8 @@ import {
   loadBoardImages, periodOf, printBlob, rangeLabel, renderBoard, resizeUpload, wordColor
 } from '../lib/vision';
 
-const DEFAULT_YEAR = 2027;
+// The year people are planning: this year, until October, when next year's boards start.
+const DEFAULT_YEAR = (() => { const now = new Date(); return now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear(); })();
 const MIN_YEAR = 2024;
 const MAX_YEAR = 2035;
 

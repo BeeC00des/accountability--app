@@ -33,13 +33,11 @@ const buildStreak = async user => {
   const perYear = keys.reduce((all, key) => { const y = Number(key.slice(0, 4)); all[y] = (all[y] || 0) + 1; return all; }, {});
   const yearCard = y => ({ year: y, activeDays: perYear[y] || 0, daysInYear: daysIn(y) });
 
-  // Which year the counter shows: new accounts start on the current year; a new year waits to be flipped.
-  let shownYear = user.streakYear;
-  if (!shownYear || shownYear > year) {
-    shownYear = year;
-    await User.updateOne({ _id: user._id }, { streakYear: year });
-  }
-  const needsFlip = shownYear < year;
+  // The counter always shows the current year: on 1 January it moves on by itself, and last year's
+  // count stays in "Past years".
+  const shownYear = year;
+  if (user.streakYear !== year) await User.updateOne({ _id: user._id }, { streakYear: year });
+  const needsFlip = false;
 
   // This week, Monday to Sunday, like Duolingo.
   const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 = Monday
