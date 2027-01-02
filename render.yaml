@@ -33,6 +33,8 @@ services:
         sync: false
       - key: EMAIL_PASS
         sync: false
+      - key: RESEND_API_KEY # preferred: Resend's web API (Render's free plan blocks mail ports, so SMTP times out)
+        sync: false
       - key: EMAIL_FROM # the sender people see, e.g. keeptab <hello@keeptab.co>
         sync: false
       - key: NOTIFY_EMAIL # where new sign-up alerts go (defaults to the first ADMIN_EMAIL)

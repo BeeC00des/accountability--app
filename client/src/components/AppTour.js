@@ -1,0 +1,217 @@
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { Icon } from './ui';
+
+/*
+ * A 2-minute guided walkthrough. New members are asked first; if they say yes, a pointer
+ * moves from feature to feature (switching pages as needed). It can be replayed any time
+ * from the account menu, which fires the `keeptab:tour` window event.
+ */
+export const TOUR_EVENT = 'keeptab:tour';
+const NEW_MEMBER_DAYS = 14;
+const OFFSET = 56; // room between the highlight and the card for the pointer bubble
+
+// `target`: a CSS selector, or `nav:/path` for that page's sidebar / tab-bar link. No target = centred card.
+const STEPS = [
+  { path: '/board', target: 'nav:/board', icon: 'auto_awesome_mosaic', title: 'Your vision board', body: 'This is home. Fill it with pictures and words for the year you want.' },
+  { path: '/board', target: '.vision-add-actions', icon: 'image_search', title: 'Add pictures and words', body: 'Find images, upload your own, or add the words you want to live by.' },
+  { path: '/board', target: '.vision-page .header-actions .btn-filled', icon: 'add', title: 'More boards', body: 'Start a new board for a year, a half or a quarter.' },
+  { path: '/today', target: 'nav:/today', icon: 'event_note', title: 'Goal Logs', body: 'Your daily home: today’s plan, your streak and your month at a glance.' },
+  { path: '/today', target: '.slide-cta', icon: 'keyboard_double_arrow_right', title: 'Check in every day', body: 'Slide here to check in. Each check-in grows your streak. Aim for your first 30 days.' },
+  { path: '/goals', target: 'nav:/goals', icon: 'checklist', title: 'Todo', body: 'Your goals and the small steps that get you there. Keep each step small enough to do today.' },
+  { path: '/friends', target: 'nav:/friends', icon: 'group', title: 'Friends', body: 'Add an accountability buddy. Friends can nudge you and cheer you on.' },
+  { path: '/challenge', target: 'nav:/challenge', icon: 'emoji_events', title: 'Challenge', body: 'Challenge a friend and climb the leaderboard.' },
+  { target: '.streak-pill', icon: 'local_fire_department', title: 'Your streak', body: 'Your 🔥 streak lives here. Tap it any time to see your year so far.' },
+  { path: '/board', target: null, icon: 'celebration', title: 'You’re all set!', body: 'Start with one picture on your board. You can replay this tour any time from your profile menu.' }
+];
+
+const storageKey = user => `keeptab-tour-${user?._id || user?.id || 'me'}`;
+const readAnswer = user => { try { return window.localStorage.getItem(storageKey(user)); } catch { return null; } };
+const saveAnswer = (user, value) => { try { window.localStorage.setItem(storageKey(user), value); } catch { /* private mode */ } };
+
+const visible = element => {
+  if (!element) return false;
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+};
+const findTarget = target => {
+  if (!target) return null;
+  const candidates = target.startsWith('nav:')
+    ? [...document.querySelectorAll(`.sidebar-item[href="${target.slice(4)}"], .tab-bar-item[href="${target.slice(4)}"]`)]
+    : [...document.querySelectorAll(target)];
+  return candidates.find(visible) || null;
+};
+const sameRect = (a, b) => a && b && ['top', 'left', 'width', 'height'].every(key => Math.abs(a[key] - b[key]) < 0.5);
+
+/** Where the card and pointer go, given the highlighted box. */
+const place = (rect, card) => {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(340, vw - 24);
+  const height = card?.offsetHeight || 190;
+  if (!rect) return { card: { left: (vw - width) / 2, top: Math.max(12, (vh - height) / 2), width }, pointer: null };
+  const clampX = x => Math.min(Math.max(12, x), vw - width - 12);
+  const clampY = y => Math.min(Math.max(12, y), vh - height - 12);
+  // Beside the target when there's room (e.g. the sidebar), otherwise below, otherwise above.
+  if (rect.right + OFFSET + width + 12 <= vw && rect.left < vw / 2) {
+    return { card: { left: rect.right + OFFSET, top: clampY(rect.top + rect.height / 2 - 40), width }, pointer: { side: 'left', x: rect.right + 2, y: rect.top + rect.height / 2 } };
+  }
+  if (rect.bottom + OFFSET + height + 12 <= vh) {
+    return { card: { left: clampX(rect.left + rect.width / 2 - width / 2), top: rect.bottom + OFFSET, width }, pointer: { side: 'top', x: rect.left + rect.width / 2, y: rect.bottom + 2 } };
+  }
+  return { card: { left: clampX(rect.left + rect.width / 2 - width / 2), top: Math.max(12, rect.top - OFFSET - height), width }, pointer: { side: 'bottom', x: rect.left + rect.width / 2, y: rect.top - 2 } };
+};
+
+export default function AppTour() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [asking, setAsking] = useState(false);
+  const [step, setStep] = useState(-1); // -1 = not running
+  const [rect, setRect] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const cardRef = useRef(null);
+  const [, forceLayout] = useState(0);
+  const running = step >= 0;
+  const current = running ? STEPS[step] : null;
+
+  // Ask brand-new members once, shortly after they arrive.
+  useEffect(() => {
+    if (!user || readAnswer(user)) return undefined;
+    const joined = user.createdAt ? new Date(user.createdAt).getTime() : Date.now();
+    if (Date.now() - joined > NEW_MEMBER_DAYS * 864e5) return undefined;
+    const timer = setTimeout(() => setAsking(true), 1200);
+    return () => clearTimeout(timer);
+  }, [user]);
+
+  // Replay from the account menu.
+  useEffect(() => {
+    const start = () => { setAsking(false); setStep(0); };
+    window.addEventListener(TOUR_EVENT, start);
+    return () => window.removeEventListener(TOUR_EVENT, start);
+  }, []);
+
+  const finish = useCallback(value => {
+    saveAnswer(user, value);
+    setStep(-1);
+    setAsking(false);
+    setRect(null);
+  }, [user]);
+
+  // Go to the step's page, then wait (briefly) for its target to appear.
+  useEffect(() => {
+    if (!current) return undefined;
+    if (current.path && location.pathname !== current.path) { navigate(current.path); return undefined; }
+    if (!current.target) { setRect(null); setSearching(false); return undefined; }
+    let cancelled = false;
+    let tries = 0;
+    setSearching(true);
+    const look = () => {
+      if (cancelled) return;
+      const element = findTarget(current.target);
+      if (element) {
+        element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+        setSearching(false);
+        return;
+      }
+      tries += 1;
+      if (tries > 25) { setSearching(false); setRect(null); return; } // not on this screen: show the card centred
+      setTimeout(look, 120);
+    };
+    look();
+    return () => { cancelled = true; };
+  }, [current, location.pathname, navigate]);
+
+  // Follow the target while it moves (smooth scroll, resize, layout shifts).
+  useEffect(() => {
+    if (!current?.target || searching) return undefined;
+    let frame;
+    const track = () => {
+      const element = findTarget(current.target);
+      const box = element ? element.getBoundingClientRect() : null;
+      const next = box ? { top: box.top, left: box.left, width: box.width, height: box.height, right: box.right, bottom: box.bottom } : null;
+      setRect(previous => (sameRect(previous, next) || (!previous && !next) ? previous : next));
+      frame = requestAnimationFrame(track);
+    };
+    track();
+    return () => cancelAnimationFrame(frame);
+  }, [current, searching]);
+
+  // Re-place once the card has its real height; keep focus on the card for keyboard and screen-reader users.
+  useLayoutEffect(() => { if (running) forceLayout(value => value + 1); }, [running, step, rect]);
+  useEffect(() => { if (running) cardRef.current?.focus({ preventScroll: true }); }, [running, step]);
+
+  const next = useCallback(() => (step >= STEPS.length - 1 ? finish('done') : setStep(value => value + 1)), [step, finish]);
+  const back = useCallback(() => setStep(value => Math.max(0, value - 1)), []);
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const onKey = event => {
+      if (event.key === 'Escape') finish('skipped');
+      else if (event.key === 'ArrowRight') next();
+      else if (event.key === 'ArrowLeft') back();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [running, next, back, finish]);
+
+  if (asking && !running) {
+    return (
+      <div className="tour-ask" role="dialog" aria-labelledby="tour-ask-title" aria-describedby="tour-ask-text">
+        <span className="tour-ask-icon" aria-hidden="true"><Icon name="touch_app" /></span>
+        <div className="tour-ask-copy">
+          <h2 id="tour-ask-title" className="title-medium">Want a 2-minute walkthrough?</h2>
+          <p id="tour-ask-text" className="body-small text-variant">A pointer will show you where everything is and how keeptab works.</p>
+        </div>
+        <div className="tour-ask-actions">
+          <button type="button" className="btn btn-text state-layer" onClick={() => finish('skipped')}>No thanks</button>
+          <button type="button" className="btn btn-filled state-layer" onClick={() => { setAsking(false); setStep(0); }}><Icon name="play_arrow" />Show me around</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!running) return null;
+  const layout = place(current.target && !searching ? rect : null, cardRef.current);
+  const pad = 6;
+  const last = step === STEPS.length - 1;
+
+  return (
+    <div className="tour-layer">
+      {rect && current.target && !searching
+        ? <div className="tour-spot" style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} aria-hidden="true" />
+        : <div className="tour-dim" aria-hidden="true" />}
+      {layout.pointer && (
+        <span className={`tour-pointer from-${layout.pointer.side}`} style={{ top: layout.pointer.y, left: layout.pointer.x }} aria-hidden="true">
+          <Icon name="arrow_back" />
+        </span>
+      )}
+      <div
+        ref={cardRef}
+        className="tour-card"
+        style={{ top: layout.card.top, left: layout.card.left, width: layout.card.width }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-title"
+        aria-describedby="tour-body"
+        tabIndex={-1}
+      >
+        <div className="tour-card-head">
+          <span className="tour-card-icon" aria-hidden="true"><Icon name={current.icon} /></span>
+          <span className="label-medium text-variant" aria-live="polite">Step {step + 1} of {STEPS.length}</span>
+          <button type="button" className="icon-btn state-layer tour-close" onClick={() => finish('skipped')} aria-label="Close the walkthrough"><Icon name="close" /></button>
+        </div>
+        <h2 id="tour-title" className="title-medium">{current.title}</h2>
+        <p id="tour-body" className="body-medium text-variant">{current.body}</p>
+        <div className="tour-progress" aria-hidden="true"><span style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+        <div className="tour-actions">
+          {!last && <button type="button" className="btn btn-text state-layer" onClick={() => finish('skipped')}>Skip</button>}
+          <span className="tour-actions-spacer" />
+          {step > 0 && <button type="button" className="btn btn-outlined state-layer" onClick={back}>Back</button>}
+          <button type="button" className="btn btn-filled state-layer" onClick={next}>{last ? 'Start my board' : 'Next'}{!last && <Icon name="arrow_forward" />}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

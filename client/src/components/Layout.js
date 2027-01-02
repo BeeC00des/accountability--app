@@ -10,6 +10,7 @@ import StreakDialog from './StreakDialog';
 import FeedbackPopup from './FeedbackPopup';
 import InstallPrompt from './InstallPrompt';
 import NotificationPrompt from './NotificationPrompt';
+import AppTour, { TOUR_EVENT } from './AppTour';
 import { savePreference } from '../lib/consent';
 import { refreshPush } from '../lib/push';
 
@@ -137,6 +138,7 @@ export default function Layout() {
                 { label: 'View profile', icon: 'person', onSelect: () => navigate('/profile') },
                 { label: 'Edit profile', icon: 'edit', onSelect: () => navigate('/profile?edit=1') },
                 { label: 'Reminder settings', icon: 'schedule', onSelect: () => navigate('/profile#settings') },
+                { label: 'Take the 2-minute tour', icon: 'touch_app', onSelect: () => window.dispatchEvent(new Event(TOUR_EVENT)) },
                 { divider: true },
                 { label: 'Sign out', icon: 'logout', danger: true, onSelect: signOut }
               ]}
@@ -167,6 +169,7 @@ export default function Layout() {
       <FeedbackPopup />
       <InstallPrompt />
       <NotificationPrompt />
+      <AppTour />
     </div>
   );
 }
