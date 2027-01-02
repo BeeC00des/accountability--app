@@ -515,6 +515,7 @@ export default function ReportCard({ snapshot }) {
 
       {report && (
         <div className={`rd-body${loading ? ' is-loading' : ''}`}>
+          {year && <YearWrapped year={year} today={today} />}
           <div className="rd-top">
             <ActivityCard t={t} p={p} />
             <CompletionCard t={t} p={p} previous={meta.previous} />
@@ -525,7 +526,6 @@ export default function ReportCard({ snapshot }) {
             <ActivityStatistics series={report.series} bucketWord={bucketWord} />
           </div>
           {year && <MonthlyTable report={report} />}
-          {year && <YearWrapped year={year} today={today} />}
         </div>
       )}
     </section>
