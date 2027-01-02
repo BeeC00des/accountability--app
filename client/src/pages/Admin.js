@@ -121,6 +121,40 @@ function PagesTable({ pages }) {
   );
 }
 
+const LINK = /\b((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)'"\]])/gi;
+
+const hasLink = text => new RegExp(LINK.source, 'i').test(text); // fresh regex: a shared /g regex remembers its position
+
+/** Shows the message as it will read in the email: paragraphs, line breaks and highlighted links. */
+function MessagePreview({ text }) {
+  const paragraphs = text.trim().split(/\n{2,}/);
+  const withLinks = line => line.split(LINK).map((part, index) => (index % 2
+    ? <a key={index} href={/^www\./i.test(part) ? `https://${part}` : part} target="_blank" rel="noopener noreferrer">{part}</a>
+    : part));
+  return (
+    <div className="ad-preview" aria-label="Email preview">
+      <span className="label-small text-variant">Preview</span>
+      {paragraphs.map((paragraph, index) => (
+        <p key={index}>{paragraph.split('\n').map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{withLinks(line)}</React.Fragment>)}</p>
+      ))}
+    </div>
+  );
+}
+
+/** Live check that email can be sent (tests the mail login; sends nothing). */
+function EmailStatus() {
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    API.get('/admin/email-status').then(({ data }) => alive && setStatus(data)).catch(() => alive && setStatus({ ok: false, error: 'Could not check email right now.' }));
+    return () => { alive = false; };
+  }, []);
+  if (!status) return <p className="ad-mail-status body-small text-variant"><Icon name="hourglass_empty" size="18" />Checking email…</p>;
+  return status.ok
+    ? <p className="ad-mail-status ok body-small"><Icon name="check_circle" size="18" />Email is working · sending from {status.from}</p>
+    : <p className="ad-warn"><Icon name="warning" size="18" />Email can’t send right now: {status.error}</p>;
+}
+
 function Broadcast({ members, emailReady }) {
   const { notify } = useApp();
   const [form, setForm] = useState({ subject: '', message: '', email: true, app: true });
@@ -153,9 +187,10 @@ function Broadcast({ members, emailReady }) {
         <span className="body-small text-variant">{members.updatesOn} of {members.total} members get update emails</span>
       </div>
       <p className="body-medium text-variant">Share new features, events or news. Every email has a one-click unsubscribe; in-app messages also reach phones with notifications on.</p>
-      {!emailReady && <p className="ad-warn"><Icon name="warning" size="18" />Email isn’t set up on the server yet, so only in-app messages will go out.</p>}
+      {emailReady ? <EmailStatus /> : <p className="ad-warn"><Icon name="warning" size="18" />Email isn’t set up on the server yet, so only in-app messages will go out.</p>}
       <TextField label="Subject" value={form.subject} onChange={event => set('subject', event.target.value)} maxLength={120} placeholder="New: live leaderboard and monthly prizes" />
-      <TextField label="Message" as="textarea" rows={6} value={form.message} onChange={event => set('message', event.target.value)} maxLength={5000} counter={`${form.message.length}/5000`} help="Blank lines start a new paragraph. In-app messages show the first 300 characters." />
+      <TextField label="Message" as="textarea" rows={6} value={form.message} onChange={event => set('message', event.target.value)} maxLength={5000} counter={`${form.message.length}/5000`} help="Blank lines start a new paragraph. Web links (https://… or www.…) become clickable. In-app messages show the first 300 characters." />
+      {hasLink(form.message) && <MessagePreview text={form.message} />}
       <div className="ad-channels">
         <label htmlFor="ad-email"><Switch id="ad-email" checked={form.email} onChange={value => set('email', value)} /><span>Email</span></label>
         <label htmlFor="ad-app"><Switch id="ad-app" checked={form.app} onChange={value => set('app', value)} /><span>In-app + phone notification</span></label>

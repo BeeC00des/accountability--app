@@ -46,6 +46,23 @@ const sendMail = async ({ to, subject, text, html, replyTo }) => {
   }
 };
 
+/** Checks the mail login without sending anything. Cached for 5 minutes. */
+let lastCheck = null;
+const checkEmail = async () => {
+  if (!configured()) return { ok: false, from: null, error: 'Email is not set up on the server (EMAIL_HOST, EMAIL_USER, EMAIL_PASS).' };
+  if (lastCheck && Date.now() - lastCheck.at < 5 * 60 * 1000) return lastCheck.result;
+  const from = fromAddress();
+  let result;
+  try {
+    await getTransport().verify();
+    result = { ok: true, from, error: null };
+  } catch (error) {
+    result = { ok: false, from, error: error.message };
+  }
+  lastCheck = { at: Date.now(), result };
+  return result;
+};
+
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
-module.exports = { ADMIN_EMAIL, SUPPORT_EMAIL, NOTIFY_EMAIL, sendMail, escape, emailConfigured: configured };
+module.exports = { ADMIN_EMAIL, SUPPORT_EMAIL, NOTIFY_EMAIL, sendMail, escape, emailConfigured: configured, checkEmail };

@@ -7,7 +7,7 @@ const PageView = require('../models/PageView');
 const Order = require('../models/Order');
 const { protect } = require('../middleware/auth');
 const { handleValidation } = require('../utils/validate');
-const { sendMail, escape, emailConfigured } = require('../services/mailer');
+const { sendMail, escape, emailConfigured, checkEmail } = require('../services/mailer');
 
 /* Admin dashboard: traffic, members, store orders and app-update announcements. */
 const router = express.Router();
@@ -105,8 +105,17 @@ router.patch('/orders/:id', [param('id').isMongoId(), body('status').isIn(['ship
   return res.json({ order: { _id: order._id, status: order.status } });
 });
 
+// Turns web addresses in already-escaped text into links (https://…, http://… or www.…).
+const linkify = html => html.replace(/\b((?:https?:\/\/|www\.)[^\s<]+[^\s<.,;:!?)'"\]])/gi, url => {
+  const href = /^www\./i.test(url) ? `https://${url}` : url;
+  return `<a href="${href}" style="color:#111;font-weight:600;text-decoration:underline">${url}</a>`;
+});
+
+// GET /api/admin/email-status - Is sending email working? Checks the login; sends nothing.
+router.get('/email-status', async (req, res) => res.json(await checkEmail()));
+
 const updateEmail = ({ name, subject, message, link, unsubscribe }) => {
-  const paragraphs = message.split(/\n{2,}/).map(part => `<p style="margin:0 0 14px">${escape(part).replace(/\n/g, '<br>')}</p>`).join('');
+  const paragraphs = message.split(/\n{2,}/).map(part => `<p style="margin:0 0 14px">${linkify(escape(part)).replace(/\n/g, '<br>')}</p>`).join('');
   return {
     text: `Hi ${name},\n\n${message}\n\n${link ? `${link}\n\n` : ''}— keeptab\n\nDon't want update emails? Unsubscribe: ${unsubscribe}`,
     html: `<div style="font:15px/1.55 -apple-system,Segoe UI,sans-serif;color:#111;max-width:560px;margin:0 auto">
