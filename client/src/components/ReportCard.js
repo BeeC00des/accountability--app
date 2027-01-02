@@ -345,36 +345,75 @@ function YearTabs({ years, view, onView }) {
   );
 }
 
-const WRAP_HIDDEN_KEY = 'keeptab-wrapped-hidden';
-
-/** "Your 2026, wrapped": last year's record, shown at the top of the report once the new year starts. */
-function YearWrapped() {
+/**
+ * "Your 2026, wrapped" at the bottom of a year's tab.
+ * A finished year shows its full record; this year stays locked until December,
+ * with a countdown and a peek at the year so far.
+ */
+function YearWrapped({ year, today }) {
   const [data, setData] = useState(null);
-  const [hidden, setHidden] = useState(() => { try { return window.localStorage.getItem(WRAP_HIDDEN_KEY) || ''; } catch { return ''; } });
   useEffect(() => {
     let alive = true;
-    API.get('/reports/wrapped').then(response => { if (alive) setData(response.data); }).catch(() => {});
+    setData(null);
+    API.get('/reports/wrapped', { params: { year } }).then(response => { if (alive) setData(response.data); }).catch(() => {});
     return () => { alive = false; };
-  }, []);
-  if (!data || !data.activeDays || hidden === String(data.year)) return null;
-  const hide = () => {
-    setHidden(String(data.year));
-    try { window.localStorage.setItem(WRAP_HIDDEN_KEY, String(data.year)); } catch { /* shown again next visit */ }
-  };
+  }, [year, today]);
+  if (!data) return null;
+
+  const thisYear = Number(today.slice(0, 4));
+  const current = year === thisYear;
+  const unlocked = !current || Number(today.slice(5, 7)) === 12;
+
+  if (!unlocked) {
+    const unlock = new Date(Date.UTC(year, 11, 1));
+    const daysLeft = Math.max(0, Math.ceil((unlock - new Date(`${today}T00:00:00Z`)) / 86400000));
+    const elapsed = Math.round(((new Date(`${today}T00:00:00Z`) - new Date(Date.UTC(year, 0, 1))) / 86400000 + 1) / data.daysInYear * 100);
+    return (
+      <article className="rd-card rd-wrapped rd-wrapped-locked" aria-labelledby="wrapped-title">
+        <div className="rd-wrapped-head">
+          <div>
+            <p className="rd-wrapped-eyebrow">🔒 Coming in December {year}</p>
+            <h3 id="wrapped-title" className="rd-wrapped-title">Your {year}, wrapped</h3>
+          </div>
+          <span className="rd-wrapped-countdown"><strong>{daysLeft}</strong> {daysLeft === 1 ? 'day' : 'days'} to go</span>
+        </div>
+        <p className="rd-wrapped-caption">Your full {year} story (days you showed up, best streak, best month and top goal) unlocks on 1 December {year}. Keep showing up to make it a good one.</p>
+        <div className="rd-wrapped-progress" role="img" aria-label={`${elapsed}% of ${year} has passed`}>
+          <span style={{ width: `${Math.min(100, elapsed)}%` }} />
+        </div>
+        <dl className="rd-wrapped-stats rd-wrapped-peek">
+          <div><dt>Days so far</dt><dd>{data.activeDays}<small>/{data.daysInYear}</small></dd></div>
+          <div><dt>Best streak so far</dt><dd>🔥 {plural(data.longestStreak, 'day')}</dd></div>
+          <div><dt>Check-ins so far</dt><dd>{data.checkins}</dd></div>
+          <div><dt>XP so far</dt><dd>{data.xp}</dd></div>
+        </dl>
+      </article>
+    );
+  }
+
+  if (!data.activeDays) {
+    return (
+      <article className="rd-card rd-wrapped rd-wrapped-empty" aria-labelledby="wrapped-title">
+        <p className="rd-wrapped-eyebrow">🎆 Year wrapped</p>
+        <h3 id="wrapped-title" className="rd-wrapped-title">Your {year}, wrapped</h3>
+        <p className="rd-wrapped-caption">No check-ins in {year}, so there's nothing to wrap up yet.</p>
+      </article>
+    );
+  }
+
   const top = Math.max(1, ...data.months.map(item => item.days));
   const share = Math.round((data.activeDays / data.daysInYear) * 100);
   return (
     <article className="rd-card rd-wrapped" aria-labelledby="wrapped-title">
       <div className="rd-wrapped-head">
         <div>
-          <p className="rd-wrapped-eyebrow">🎆 Year wrapped</p>
-          <h3 id="wrapped-title" className="rd-wrapped-title">Your {data.year}, wrapped</h3>
+          <p className="rd-wrapped-eyebrow">🎆 Year wrapped{current ? ' · final on 31 December' : ''}</p>
+          <h3 id="wrapped-title" className="rd-wrapped-title">Your {year}, wrapped</h3>
         </div>
-        <button type="button" className="icon-btn state-layer" onClick={hide} aria-label={`Hide your ${data.year} wrap-up`} title="Hide"><Icon name="close" /></button>
       </div>
       <div className="rd-wrapped-hero">
         <strong className="rd-wrapped-big">{data.activeDays}<span>/{data.daysInYear}</span></strong>
-        <span className="rd-wrapped-caption">days you showed up in {data.year} · {share}% of the year</span>
+        <span className="rd-wrapped-caption">days you showed up in {year} · {share}% of the year</span>
       </div>
       <dl className="rd-wrapped-stats">
         <div><dt>Best streak</dt><dd>🔥 {plural(data.longestStreak, 'day')}</dd></div>
@@ -382,7 +421,7 @@ function YearWrapped() {
         <div><dt>Steps done</dt><dd>{data.steps}</dd></div>
         <div><dt>XP earned</dt><dd>{data.xp}</dd></div>
       </dl>
-      <div className="rd-wrapped-months" role="img" aria-label={`Days you showed up each month in ${data.year}: ${data.months.map(item => `${item.month} ${item.days}`).join(', ')}`}>
+      <div className="rd-wrapped-months" role="img" aria-label={`Days you showed up each month in ${year}: ${data.months.map(item => `${item.month} ${item.days}`).join(', ')}`}>
         {data.months.map(item => (
           <span key={item.month} className="rd-wrapped-month" title={`${item.month}: ${plural(item.days, 'day')}`}>
             <span className="rd-wrapped-bar" style={{ height: `${Math.max(item.days ? 8 : 3, (item.days / top) * 100)}%` }} />
@@ -394,7 +433,7 @@ function YearWrapped() {
         {data.bestMonth && <span><Icon name="star" size="16" /><span>Best month: <b>{data.bestMonth.month}</b> ({plural(data.bestMonth.days, 'day')})</span></span>}
         {data.topGoal && <span><Icon name="flag" size="16" /><span>Top goal: <b>{data.topGoal.emoji ? `${data.topGoal.emoji} ` : ''}{data.topGoal.title}</b> ({plural(data.topGoal.checkins, 'check-in')})</span></span>}
       </p>
-      <p className="rd-wrapped-fresh"><Icon name="restart_alt" size="16" />{Number(data.year) + 1} started fresh: your streak and year counter count from 1 January.</p>
+      {year === thisYear - 1 && <p className="rd-wrapped-fresh"><Icon name="restart_alt" size="16" />{thisYear} started fresh: your streak and year counter count from 1 January.</p>}
     </article>
   );
 }
@@ -473,7 +512,6 @@ export default function ReportCard({ snapshot }) {
       {error && <p className="inline-error" role="alert"><Icon name="error" />{error} <button type="button" className="link-btn" onClick={() => load(range, year)}>Try again</button></p>}
       {!report && loading && <Spinner label="Building your report" />}
 
-      {!year && <YearWrapped />}
 
       {report && (
         <div className={`rd-body${loading ? ' is-loading' : ''}`}>
@@ -487,6 +525,7 @@ export default function ReportCard({ snapshot }) {
             <ActivityStatistics series={report.series} bucketWord={bucketWord} />
           </div>
           {year && <MonthlyTable report={report} />}
+          {year && <YearWrapped year={year} today={today} />}
         </div>
       )}
     </section>

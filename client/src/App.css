@@ -1714,3 +1714,11 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
 .rd-days-bar { display: inline-block; width: 72px; height: 6px; border-radius: 99px; background: var(--fill); overflow: hidden; }
 .rd-days-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--label); }
 @media (max-width: 599px) { .rd-days-bar { width: 40px; } }
+.rd-body > .rd-wrapped { margin: 18px 0 0; }
+.rd-wrapped-locked { background: linear-gradient(150deg, var(--fill), var(--surface) 70%); }
+.rd-wrapped-countdown { flex: none; padding: 8px 12px; border-radius: var(--radius-full); background: var(--ink); color: var(--on-ink); font-size: 13px; }
+.rd-wrapped-countdown strong { font-size: 16px; }
+.rd-wrapped-progress { height: 8px; border-radius: 99px; background: var(--fill); overflow: hidden; }
+.rd-wrapped-progress > span { display: block; height: 100%; border-radius: 99px; background: var(--lime); }
+.rd-wrapped-peek dd small { color: var(--label-2); font-size: 13px; font-weight: 600; }
+.rd-wrapped-empty { gap: 8px; }
