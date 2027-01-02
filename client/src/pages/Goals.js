@@ -240,7 +240,7 @@ export default function Goals() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1 className="headline-medium">Goals</h1>
+          <h1 className="headline-medium">Todo</h1>
           <p className="body-large text-variant">Turn what matters into small, trackable steps.</p>
         </div>
         <button type="button" className="btn btn-filled state-layer hide-compact" onClick={() => setEditor({})}><Icon name="add" />New goal</button>

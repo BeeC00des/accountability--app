@@ -12,7 +12,7 @@ const PERIODS = [
   { value: '90', label: '90 days' }
 ];
 const PAGE_NAMES = {
-  '/': 'Landing page', '/today': 'Today', '/board': 'Vision board', '/goals': 'Goals', '/friends': 'Friends', '/inbox': 'Daily reminders',
+  '/': 'Landing page', '/today': 'Goal Logs', '/board': 'Vision board', '/goals': 'Todo', '/friends': 'Friends', '/inbox': 'Daily reminders',
   '/challenge': 'Challenge', '/community': 'Community', '/profile': 'Profile', '/leaderboard': 'Leaderboard', '/store': 'Store',
   '/auth': 'Sign in / sign up', '/changelog': 'Changelog', '/privacy': 'Privacy', '/admin': 'Admin', '/mentorship': 'Mentoring'
 };

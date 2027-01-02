@@ -1722,3 +1722,7 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
 .rd-wrapped-progress > span { display: block; height: 100%; border-radius: 99px; background: var(--lime); }
 .rd-wrapped-peek dd small { color: var(--label-2); font-size: 13px; font-weight: 600; }
 .rd-wrapped-empty { gap: 8px; }
+/* Outlined round icon button (e.g. Download beside "Add vision board") */
+.icon-btn-outlined { width: 44px; height: 44px; border: 1px solid var(--outline, var(--separator)); border-radius: 50%; background: var(--surface); }
+.icon-btn-outlined:disabled { opacity: .4; }
+.vision-page .header-actions { align-items: center; }

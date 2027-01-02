@@ -263,7 +263,7 @@ const PhoneDock = () => (
 /** Browser window with the web app's Today page — neutral UI with touches of the theme colour. */
 function WebAppMock({ year }) {
   const bars = [3, 5, 2, 6, 4, 7, 5];
-  const nav = [['auto_awesome_mosaic', 'Board'], ['today', 'Today'], ['flag', 'Goals'], ['group', 'Friends'], ['emoji_events', 'Challenge']];
+  const nav = [['auto_awesome_mosaic', 'Vision board'], ['event_note', 'Goal Logs'], ['checklist', 'Todo'], ['group', 'Friends'], ['emoji_events', 'Challenge']];
   return (
     <div className="lt-browser">
       <div className="lt-browser-bar">
@@ -275,7 +275,7 @@ function WebAppMock({ year }) {
           <span className="lt-web-brand"><span className="lt-web-mark"><Icon name="local_fire_department" filled /></span>keeptab</span>
           <span className="lt-web-cta"><Icon name="add" />Add vision board</span>
           {nav.map(([icon, label]) => (
-            <span key={label} className={`lt-web-nav${label === 'Today' ? ' on' : ''}`}><Icon name={icon} filled={label === 'Today'} />{label}</span>
+            <span key={label} className={`lt-web-nav${label === 'Goal Logs' ? ' on' : ''}`}><Icon name={icon} filled={label === 'Goal Logs'} />{label}</span>
           ))}
         </aside>
         <div className="lt-web-main">

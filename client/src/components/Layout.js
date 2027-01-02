@@ -15,9 +15,9 @@ import { refreshPush } from '../lib/push';
 
 // Board is the home page. `tab` marks the items shown in the phone tab bar (Inbox lives in the top bar).
 const NAV = [
-  { to: '/board', label: 'Board', icon: 'auto_awesome_mosaic', tab: true },
-  { to: '/today', label: 'Today', icon: 'today', tab: true },
-  { to: '/goals', label: 'Goals', icon: 'flag', tab: true },
+  { to: '/board', label: 'Vision board', icon: 'auto_awesome_mosaic', tab: true },
+  { to: '/today', label: 'Goal Logs', icon: 'event_note', tab: true },
+  { to: '/goals', label: 'Todo', icon: 'checklist', tab: true },
   { to: '/friends', label: 'Friends', icon: 'group', tab: true },
   { to: '/challenge', label: 'Challenge', icon: 'emoji_events', tab: true },
   { to: '/inbox', label: 'Daily reminders', icon: 'notifications' },

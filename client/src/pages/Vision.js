@@ -389,7 +389,10 @@ export default function Vision() {
         <div>
           <h1 className="headline-medium">Imagine your future<span className="italic-accent">.</span></h1>
         </div>
-        <button type="button" className="btn btn-outlined state-layer" onClick={() => setDialog({ type: 'download' })} disabled={!items.length}><Icon name="download" />Download</button>
+        <div className="header-actions">
+          <button type="button" className="icon-btn icon-btn-outlined state-layer" onClick={() => setDialog({ type: 'download' })} disabled={!items.length} aria-label="Download your board" title="Download"><Icon name="download" /></button>
+          <button type="button" className="btn btn-filled state-layer" onClick={() => setDialog({ type: 'new' })}><Icon name="add" />Add vision board</button>
+        </div>
       </header>
 
       <ol className="vision-steps" role="list" aria-label="How it works">
