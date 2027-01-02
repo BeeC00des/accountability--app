@@ -395,7 +395,7 @@
 
 /* ---------- Collapsible sidebar ---------- */
 .sidebar { transition: flex-basis var(--medium) var(--spring), width var(--medium) var(--spring), padding var(--medium) var(--spring); }
-.sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-bottom: 12px; }
+.sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-bottom: 20px; }
 .sidebar-top .sidebar-brand { padding: 4px 8px; }
 .sidebar-toggle { width: 36px; height: 36px; }
 .sidebar-icon { position: relative; display: inline-grid; place-items: center; }
