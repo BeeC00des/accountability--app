@@ -31,10 +31,10 @@ const welcomeNewMember = async (user, referred) => {
   ];
   const welcome = await sendMail({
     to: user.email,
-    subject: `Welcome to keeptab, ${first} 🎉`,
+    subject: `Welcome to keeptab, ${first}! 🎉`,
     text: [
-      `Hi ${first},`,
-      'Welcome to keeptab, and congratulations on choosing growth this season!',
+      `Welcome to keeptab, ${first}! 🎉`,
+      'Congratulations on choosing growth this season!',
       'You now have an accountability buddy to help you keep going, one small step at a time. Start with a 30-day streak and see how far you get.',
       "You've taken the first step. Here's how to get going in two minutes:",
       steps.map(([title, body], index) => `${index + 1}. ${title} ${body}`).join('\n'),
@@ -45,8 +45,8 @@ const welcomeNewMember = async (user, referred) => {
     ].join('\n\n'),
     html: `<div style="font:15px/1.6 -apple-system,Segoe UI,sans-serif;color:#111;max-width:560px;margin:0 auto">
       <p style="margin:0 0 20px;font-weight:700;font-size:18px">keeptab</p>
-      <p style="margin:0 0 14px">Hi ${escape(first)},</p>
-      <p style="margin:0 0 14px">Welcome to keeptab, and congratulations on choosing growth this season! 🌱</p>
+      <h2 style="margin:0 0 14px;font-size:22px">Welcome to keeptab, ${escape(first)}! 🎉</h2>
+      <p style="margin:0 0 14px">Congratulations on choosing growth this season! 🌱</p>
       <p style="margin:0 0 14px">You now have an accountability buddy to help you keep going, one small step at a time. Start with a <strong>30-day streak</strong> and see how far you get.</p>
       <p style="margin:0 0 10px">You've taken the first step. Here's how to get going in two minutes:</p>
       <ol style="margin:0 0 6px;padding-left:20px">${steps.map(([title, body]) => `<li style="margin-bottom:8px"><strong>${title}</strong> ${body}</li>`).join('')}</ol>

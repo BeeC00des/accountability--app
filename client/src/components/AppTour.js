@@ -12,18 +12,30 @@ export const TOUR_EVENT = 'keeptab:tour';
 const NEW_MEMBER_DAYS = 14;
 const OFFSET = 56; // room between the highlight and the card for the pointer bubble
 
-// `target`: a CSS selector, or `nav:/path` for that page's sidebar / tab-bar link. No target = centred card.
+// `target`: CSS selector(s); `nav:/path` = that page's sidebar / tab-bar link; `a|b` = try a, then b.
+// `click`: something to press first (e.g. open a tab). No target = centred card.
 const STEPS = [
-  { path: '/board', target: 'nav:/board', icon: 'auto_awesome_mosaic', title: 'Your vision board', body: 'This is home. Fill it with pictures and words for the year you want.' },
-  { path: '/board', target: '.vision-add-actions', icon: 'image_search', title: 'Add pictures and words', body: 'Find images, upload your own, or add the words you want to live by.' },
-  { path: '/board', target: '.vision-page .header-actions .btn-filled', icon: 'add', title: 'More boards', body: 'Start a new board for a year, a half or a quarter.' },
-  { path: '/today', target: 'nav:/today', icon: 'event_note', title: 'Goal Logs', body: 'Your daily home: today’s plan, your streak and your month at a glance.' },
-  { path: '/today', target: '.slide-cta', icon: 'keyboard_double_arrow_right', title: 'Check in every day', body: 'Slide here to check in. Each check-in grows your streak. Aim for your first 30 days.' },
-  { path: '/goals', target: 'nav:/goals', icon: 'checklist', title: 'Todo', body: 'Your goals and the small steps that get you there. Keep each step small enough to do today.' },
-  { path: '/friends', target: 'nav:/friends', icon: 'group', title: 'Friends', body: 'Add an accountability buddy. Friends can nudge you and cheer you on.' },
-  { path: '/challenge', target: 'nav:/challenge', icon: 'emoji_events', title: 'Challenge', body: 'Challenge a friend and climb the leaderboard.' },
-  { target: '.streak-pill', icon: 'local_fire_department', title: 'Your streak', body: 'Your 🔥 streak lives here. Tap it any time to see your year so far.' },
-  { path: '/board', target: null, icon: 'celebration', title: 'You’re all set!', body: 'Start with one picture on your board. You can replay this tour any time from your profile menu.' }
+  // Vision board
+  { path: '/board', target: 'nav:/board', icon: 'auto_awesome_mosaic', title: 'Your vision board', body: 'This is home. Fill it with pictures and words for the year you want, so you see your "why" every day.' },
+  { path: '/board', target: '.vision-add-actions', icon: 'image_search', title: 'Add pictures and words', body: 'Find images to search photos (Travel, Fitness, Family…), Upload your own, or Add words you want to live by.' },
+  { path: '/board', target: '.vision-page .header-actions .btn-filled', icon: 'add', title: 'More boards', body: 'Add vision board starts a new board for a year, a half (H1/H2) or a quarter (Q1–Q4).' },
+  // Goals (Todo)
+  { path: '/goals', target: 'nav:/goals', icon: 'checklist', title: 'Todo: your goals', body: 'Every goal you are working on lives here, with its steps, streak and progress.' },
+  { path: '/goals', target: '.page-header .btn-filled|.empty-state .btn-filled', icon: 'flag', title: 'Add a goal', body: 'Tap this button to add a goal. Give it a name, choose Daily or Weekly check-ins, then break it into small steps you can finish today.' },
+  { path: '/goals', target: '.goal-card|.empty-state', icon: 'task_alt', title: 'Check in and tick off steps', body: 'Each goal card has a Check in button. Tick steps off as you finish them: a check-in earns 10 XP and each step 5 XP.' },
+  // Daily check-in
+  { path: '/today', target: 'nav:/today', icon: 'event_note', title: 'Goal Logs: your day', body: 'Open this every day. It shows today’s plan, what is left to check in and your reminders.' },
+  { path: '/today', target: '.slide-cta', icon: 'keyboard_double_arrow_right', title: 'Check in every day', body: 'Slide here to check in. One check-in or finished step a day keeps your 🔥 streak alive. Aim for your first 30 days.' },
+  { path: '/today', target: '.month-card', icon: 'local_fire_department', title: 'Your streak and month', body: 'See this month’s check-ins, your streak and how many days you have shown up this year. Tap the counter to open your year.' },
+  // Friends
+  { path: '/friends', target: 'nav:/friends', icon: 'group', title: 'Friends: your circle', body: 'Accountability works better together. Friends see how you are doing and can nudge or cheer you on.' },
+  { path: '/friends', click: '#tab-add', target: '.search-form', icon: 'person_search', title: 'Add a friend', body: 'Type a friend’s email or friend code and tap Search, then Add friend. They get a request, and once they accept you are connected.' },
+  { path: '/friends', click: '#tab-add', target: '.invite-card', icon: 'qr_code_2', title: 'Or share your code', body: 'Copy or share your friend code. Send it to a friend: when they enter it, a friend request comes straight to you.' },
+  // Challenges
+  { path: '/challenge', target: '.page-header .header-actions .btn-filled', icon: 'sports_score', title: 'Challenge a friend', body: 'Pick a friend, a goal idea and a length (3, 7, 14 or 30 days). Win by most XP or most check-ins, and add a fun reward. Add a friend first to unlock this.' },
+  { path: '/challenge', target: '.xp-legend|.tabs', icon: 'leaderboard', title: 'Climb the leaderboard', body: 'Check-ins (+10), steps (+5) and challenge wins (+25) earn XP. See who leads this week, this month or all time.' },
+  // Reminders + finish
+  { path: '/inbox', target: 'nav:/inbox|.bell-btn', icon: 'notifications', title: 'Daily reminders, then you’re set!', body: 'Your daily check-in reminders and friends’ nudges arrive here. Change the times in Profile → Reminder settings. Replay this tour any time from your profile menu.' }
 ];
 
 const storageKey = user => `keeptab-tour-${user?._id || user?.id || 'me'}`;
@@ -35,12 +47,19 @@ const visible = element => {
   const rect = element.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
 };
-const findTarget = target => {
-  if (!target) return null;
+const findOne = target => {
   const candidates = target.startsWith('nav:')
     ? [...document.querySelectorAll(`.sidebar-item[href="${target.slice(4)}"], .tab-bar-item[href="${target.slice(4)}"]`)]
     : [...document.querySelectorAll(target)];
   return candidates.find(visible) || null;
+};
+const findTarget = target => {
+  if (!target) return null;
+  for (const option of target.split('|')) {
+    const element = findOne(option.trim());
+    if (element) return element;
+  }
+  return null;
 };
 const sameRect = (a, b) => a && b && ['top', 'left', 'width', 'height'].every(key => Math.abs(a[key] - b[key]) < 0.5);
 
@@ -107,6 +126,7 @@ export default function AppTour() {
     let cancelled = false;
     let tries = 0;
     setSearching(true);
+    if (current.click) document.querySelector(current.click)?.click();
     const look = () => {
       if (cancelled) return;
       const element = findTarget(current.target);
@@ -142,7 +162,11 @@ export default function AppTour() {
   useLayoutEffect(() => { if (running) forceLayout(value => value + 1); }, [running, step, rect]);
   useEffect(() => { if (running) cardRef.current?.focus({ preventScroll: true }); }, [running, step]);
 
-  const next = useCallback(() => (step >= STEPS.length - 1 ? finish('done') : setStep(value => value + 1)), [step, finish]);
+  const next = useCallback(() => {
+    if (step < STEPS.length - 1) { setStep(value => value + 1); return; }
+    finish('done');
+    navigate('/board');
+  }, [step, finish, navigate]);
   const back = useCallback(() => setStep(value => Math.max(0, value - 1)), []);
 
   useEffect(() => {
@@ -162,7 +186,7 @@ export default function AppTour() {
         <span className="tour-ask-icon" aria-hidden="true"><Icon name="touch_app" /></span>
         <div className="tour-ask-copy">
           <h2 id="tour-ask-title" className="title-medium">Want a 2-minute walkthrough?</h2>
-          <p id="tour-ask-text" className="body-small text-variant">A pointer will show you where everything is and how keeptab works.</p>
+          <p id="tour-ask-text" className="body-small text-variant">A pointer shows you how to build your board, add goals, invite friends and start a challenge.</p>
         </div>
         <div className="tour-ask-actions">
           <button type="button" className="btn btn-text state-layer" onClick={() => finish('skipped')}>No thanks</button>
