@@ -156,7 +156,7 @@ function DownloadDialog({ board, onClose }) {
   );
 }
 
-/* ---------- New board (from the sidebar's "Add vision board") ---------- */
+/* ---------- New board (from the header's "Add vision board") ---------- */
 function NewBoardDialog({ initialYear, onClose, onCreate }) {
   const [year, setYear] = useState(initialYear);
   const [period, setPeriod] = useState('year');
@@ -242,7 +242,7 @@ export default function Vision() {
   }, [year, period]);
   useEffect(() => { load(); }, [load]);
 
-  // Sidebar "Add vision board" → /board?new=1
+  // /board?new=1 opens the new-board dialog
   useEffect(() => {
     if (params.get('new')) { setDialog({ type: 'new' }); setParams({}, { replace: true }); }
   }, [params, setParams]);

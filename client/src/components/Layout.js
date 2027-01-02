@@ -69,9 +69,6 @@ export default function Layout() {
             <Icon name={collapsed ? 'left_panel_open' : 'left_panel_close'} />
           </button>
         </div>
-        <button type="button" className="btn btn-filled state-layer sidebar-cta" onClick={() => navigate('/board?new=1')} aria-label="Add vision board" title={collapsed ? 'Add vision board' : undefined}>
-          <Icon name="add" /><span className="sidebar-label">Add vision board</span>
-        </button>
         <nav className="sidebar-nav">
           {nav.map(({ to, label, icon, premium }) => (
             <NavLink key={to} to={to} className={({ isActive }) => `sidebar-item state-layer${isActive ? ' active' : ''}`} aria-label={collapsed ? (to === '/inbox' && unread > 0 ? `${label}, ${unread} unread` : label) : undefined} title={collapsed ? label : undefined}>

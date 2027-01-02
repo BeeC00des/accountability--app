@@ -273,7 +273,6 @@ function WebAppMock({ year }) {
       <div className="lt-web">
         <aside className="lt-web-side">
           <span className="lt-web-brand"><span className="lt-web-mark"><Icon name="local_fire_department" filled /></span>keeptab</span>
-          <span className="lt-web-cta"><Icon name="add" />Add vision board</span>
           {nav.map(([icon, label]) => (
             <span key={label} className={`lt-web-nav${label === 'Goal Logs' ? ' on' : ''}`}><Icon name={icon} filled={label === 'Goal Logs'} />{label}</span>
           ))}

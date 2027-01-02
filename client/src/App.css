@@ -51,7 +51,6 @@
 .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; color: var(--label); text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--brand-mark, linear-gradient(145deg, color-mix(in srgb, var(--lime) 55%, #ffffff), var(--lime))); color: var(--on-lime); }
 .brand-mark .icon { font-size: 22px; }
-.sidebar-cta { margin: 0 4px 16px; }
 .sidebar-nav { display: grid; gap: 2px; }
 .sidebar-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); color: var(--label); font: 500 15px/1 var(--font); text-decoration: none; }
 .sidebar-item .icon { color: var(--label-2); font-size: 21px; }
@@ -406,8 +405,6 @@
 .sidebar.collapsed .sidebar-label { display: none; }
 .sidebar.collapsed .sidebar-top { flex-direction: column; gap: 8px; }
 .sidebar.collapsed .sidebar-brand { padding: 4px 0; }
-.sidebar.collapsed .sidebar-cta { width: 52px; min-height: 52px; margin: 0 auto 16px; padding: 0; }
-.sidebar.collapsed .sidebar-cta .icon { margin: 0; font-size: 24px; }
 .sidebar.collapsed .sidebar-item { justify-content: center; width: 52px; min-height: 48px; margin: 0 auto; padding: 0; }
 .sidebar.collapsed .sidebar-item .icon { font-size: 23px; }
 
