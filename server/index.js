@@ -24,7 +24,7 @@ const adminDashboardRoutes = require('./routes/adminDashboard');
 const analyticsRoutes = require('./routes/analytics');
 const feedbackRoutes = require('./routes/feedback');
 const pushRoutes = require('./routes/push');
-const { backfillActivities } = require('./services/activity');
+const { backfillActivities, refreshAllStreaks } = require('./services/activity');
 const { runMigrations } = require('./services/migrations');
 const { sendDailyReminders } = require('./services/reminderService');
 
@@ -92,6 +92,7 @@ const explainConnectionError = error => {
   if (/ENOTFOUND|querySrv|ECONNREFUSED/i.test(error.message)) return 'Could not reach the MongoDB host. Check your internet connection and the host in MONGODB_URI.';
   return error.message;
 };
+let streakTimer = null;
 const connectToDatabase = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
@@ -101,6 +102,12 @@ const connectToDatabase = async () => {
     backfillActivities()
       .then(added => { if (added) console.log(`✅ Streak history backfilled (${added} activities)`); })
       .catch(error => console.error('Streak backfill failed:', error.message));
+    // Keep stored streaks honest (missed days, and the fresh start every 1 January): now, then hourly.
+    const syncStreaks = () => refreshAllStreaks()
+      .then(changed => { if (changed) console.log(`🔥 Streaks refreshed (${changed} updated)`); })
+      .catch(error => console.error('Streak refresh failed:', error.message));
+    syncStreaks();
+    if (!streakTimer) streakTimer = setInterval(syncStreaks, 60 * 60 * 1000);
   } catch (error) {
     console.error(`❌ MongoDB connection failed: ${explainConnectionError(error)}`);
     console.error(`   Retrying in ${RETRY_MS / 1000}s… (API requests return 503 until connected)`);

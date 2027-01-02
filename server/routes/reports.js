@@ -110,6 +110,56 @@ const seriesFor = (range, { start, end }, activities) => {
   });
 };
 
+const daysInYear = year => ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365);
+const MONTH_LONG = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
+
+// GET /api/reports/wrapped?year=2026 - A year wrapped up: days you showed up, best streak, totals (default: last year)
+router.get('/wrapped', [query('year').optional().isInt({ min: 2020, max: 2100 }).toInt(), handleValidation], async (req, res) => {
+  try {
+    const timezone = req.user.timezone || 'UTC';
+    const today = getLocalDateKey(new Date(), timezone);
+    const year = req.query.year || Number(today.slice(0, 4)) - 1;
+    const start = `${year}-01-01`;
+    const end = `${year}-12-31`;
+    const [activities, goals] = await Promise.all([
+      Activity.find({ user: req.user._id, dateKey: { $gte: start, $lte: end } }).select('type dateKey points ref').lean(),
+      Goal.find({ owner: req.user._id }).select('title emoji checkIns').lean()
+    ]);
+    const keys = [...new Set(activities.map(activity => activity.dateKey))].sort();
+    const months = Array.from({ length: 12 }, (_, index) => {
+      const prefix = `${year}-${String(index + 1).padStart(2, '0')}`;
+      return { month: MONTH.format(toUTC(`${prefix}-01`)), days: keys.filter(key => key.startsWith(prefix)).length };
+    });
+    const best = months.reduce((top, item, index) => (item.days > top.days ? { ...item, index } : top), { days: 0, index: -1 });
+    // The goal you checked in on most that year.
+    const perGoal = goals.map(goal => ({
+      title: goal.title,
+      emoji: goal.emoji,
+      checkins: new Set((goal.checkIns || []).filter(checkIn => checkIn.completed).map(checkIn => getLocalDateKey(checkIn.date, timezone)).filter(key => key >= start && key <= end)).size
+    })).filter(goal => goal.checkins > 0).sort((a, b) => b.checkins - a.checkins);
+
+    res.json({
+      year,
+      activeDays: keys.length,
+      daysInYear: daysInYear(year),
+      longestStreak: longestRun(keys),
+      checkins: activities.filter(activity => activity.type === 'checkin').length,
+      steps: activities.filter(activity => activity.type === 'step').length,
+      wins: activities.filter(activity => activity.type === 'challenge_win').length,
+      xp: activities.reduce((sum, activity) => sum + (activity.points || 0), 0),
+      goals: perGoal.length,
+      topGoal: perGoal[0] || null,
+      bestMonth: best.index >= 0 ? { month: MONTH_LONG.format(toUTC(`${year}-${String(best.index + 1).padStart(2, '0')}-01`)), days: best.days } : null,
+      firstDay: keys[0] || null,
+      lastDay: keys[keys.length - 1] || null,
+      months
+    });
+  } catch (error) {
+    console.error('Wrapped error:', error);
+    res.status(500).json({ message: 'Could not load your year.' });
+  }
+});
+
 // GET /api/reports?range=week|biweekly|month|quarter|half|year - Your progress report for a period vs the one before
 router.get('/', [query('range').optional().isIn(Object.keys(RANGES)).withMessage('Choose week, biweekly, month, quarter, half or year.'), handleValidation], async (req, res) => {
   try {

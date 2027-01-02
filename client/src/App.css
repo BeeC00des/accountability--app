@@ -1665,3 +1665,30 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
   .ad-actions .btn { flex: 1 1 100%; justify-content: center; }
   .ad-list li { grid-template-columns: minmax(90px, auto) minmax(0, 1fr) auto; }
 }
+
+/* ---------- Report: "Your 2026, wrapped" ---------- */
+.rd-wrapped { margin-bottom: 18px; gap: 16px; background: linear-gradient(150deg, color-mix(in srgb, var(--lime) 34%, var(--surface)), var(--surface) 62%); }
+.rd-wrapped-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rd-wrapped-eyebrow { margin: 0 0 4px; color: var(--label-2); font: 600 12px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; }
+.rd-wrapped-title { margin: 0; font: 700 22px/1.2 var(--font); color: var(--label); }
+.rd-wrapped-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.rd-wrapped-big { font: 800 52px/1 var(--font); letter-spacing: -.02em; color: var(--label); }
+.rd-wrapped-big span { font-size: 24px; font-weight: 700; color: var(--label-2); }
+.rd-wrapped-caption { color: var(--label-2); font-size: 14px; }
+.rd-wrapped-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.rd-wrapped-stats > div { padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 82%, transparent); box-shadow: inset 0 0 0 1px var(--card-border); }
+.rd-wrapped-stats dt { color: var(--label-2); font-size: 12.5px; }
+.rd-wrapped-stats dd { margin: 4px 0 0; color: var(--label); font: 700 18px/1.2 var(--font); }
+.rd-wrapped-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; height: 86px; align-items: end; }
+.rd-wrapped-month { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; height: 100%; }
+.rd-wrapped-bar { align-self: end; width: 100%; max-width: 22px; border-radius: 4px 4px 2px 2px; background: var(--label); }
+.rd-wrapped-month small { color: var(--label-3, var(--label-2)); font-size: 11px; }
+.rd-wrapped-notes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; color: var(--label-2); font-size: 14px; }
+.rd-wrapped-notes > span { display: inline-flex; align-items: flex-start; gap: 6px; }
+.rd-wrapped-notes > span > .icon { flex: none; margin-top: 2px; }
+.rd-wrapped-notes b { color: var(--label); }
+.rd-wrapped-fresh { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--fill); color: var(--label-2); font-size: 13.5px; }
+@media (max-width: 599px) {
+  .rd-wrapped-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rd-wrapped-big { font-size: 44px; }
+}

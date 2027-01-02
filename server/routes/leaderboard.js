@@ -129,7 +129,7 @@ router.get('/global', async (req, res) => {
       const total = byId.get(String(person._id));
       // The stored streak only refreshes when someone is active, so it counts only if they were active today or yesterday.
       const localToday = getLocalDateKey(now, person.timezone || 'UTC');
-      const live = total?.lastDay && total.lastDay >= shiftKey(localToday, -1);
+      const live = total?.lastDay && total.lastDay >= shiftKey(localToday, -1) && total.lastDay.slice(0, 4) === localToday.slice(0, 4);
       const streak = live ? person.streak || 0 : 0;
       const { reached, next } = rewardFor(streak);
       return {

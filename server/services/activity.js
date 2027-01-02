@@ -33,15 +33,18 @@ const removeActivity = async ({ userId, type, ref, timezone, date }) => {
 /**
  * Duolingo-style streak: consecutive local days with any activity.
  * Today not done yet doesn't break the streak — it stays alive until the day ends.
+ * Every streak starts fresh on 1 January: only days in the current year count
+ * (last year's record lives on in the yearly wrap-up).
  */
 const streakFor = async (userId, timezone = 'UTC', now = new Date()) => {
   const today = getLocalDateKey(now, timezone);
-  const keys = await Activity.distinct('dateKey', { user: userId, dateKey: { $gte: shiftKey(today, -800) } });
+  const yearStart = `${today.slice(0, 4)}-01-01`;
+  const keys = await Activity.distinct('dateKey', { user: userId, dateKey: { $gte: yearStart } });
   const days = new Set(keys);
   const streakToday = days.has(today);
   let cursor = streakToday ? today : shiftKey(today, -1);
   let streak = 0;
-  while (days.has(cursor)) { streak += 1; cursor = shiftKey(cursor, -1); }
+  while (cursor >= yearStart && days.has(cursor)) { streak += 1; cursor = shiftKey(cursor, -1); }
   return { streak, streakToday };
 };
 
@@ -50,6 +53,25 @@ const refreshStreak = async (user, now = new Date()) => {
   const result = await streakFor(user._id, user.timezone || 'UTC', now);
   if (result.streak !== user.streak) await User.updateOne({ _id: user._id }, { streak: result.streak });
   return result;
+};
+
+/**
+ * Brings every stored streak up to date. Stored streaks only refresh when someone is active,
+ * so this catches streaks that ended after a missed day and the fresh start on 1 January.
+ */
+const refreshAllStreaks = async () => {
+  const users = await User.find({ streak: { $gt: 0 } }).select('timezone streak');
+  let changed = 0;
+  for (const user of users) {
+    // eslint-disable-next-line no-await-in-loop
+    const { streak } = await streakFor(user._id, user.timezone || 'UTC');
+    if (streak !== user.streak) {
+      // eslint-disable-next-line no-await-in-loop
+      await User.updateOne({ _id: user._id }, { streak });
+      changed += 1;
+    }
+  }
+  return changed;
 };
 
 /** One-time-safe backfill so existing check-ins and finished steps count toward streaks and XP. */
@@ -74,4 +96,4 @@ const backfillActivities = async () => {
   return result.upsertedCount || 0;
 };
 
-module.exports = { POINTS, shiftKey, recordActivity, removeActivity, streakFor, refreshStreak, backfillActivities };
+module.exports = { POINTS, shiftKey, recordActivity, removeActivity, streakFor, refreshStreak, refreshAllStreaks, backfillActivities };
