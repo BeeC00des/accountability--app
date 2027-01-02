@@ -6,7 +6,8 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "premium": "node scripts/premium.js",
-    "expert": "node scripts/expert.js"
+    "expert": "node scripts/expert.js",
+    "welcome-all": "node scripts/welcome-all.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

@@ -117,11 +117,11 @@ router.get('/email-status', async (req, res) => res.json(await checkEmail()));
 const updateEmail = ({ name, subject, message, link, unsubscribe }) => {
   const paragraphs = message.split(/\n{2,}/).map(part => `<p style="margin:0 0 14px">${linkify(escape(part)).replace(/\n/g, '<br>')}</p>`).join('');
   return {
-    text: `Hi ${name},\n\n${message}\n\n${link ? `${link}\n\n` : ''}— keeptab\n\nDon't want update emails? Unsubscribe: ${unsubscribe}`,
+    text: `Welcome, ${name}!\n\n${message}\n\n${link ? `${link}\n\n` : ''}— keeptab\n\nDon't want update emails? Unsubscribe: ${unsubscribe}`,
     html: `<div style="font:15px/1.55 -apple-system,Segoe UI,sans-serif;color:#111;max-width:560px;margin:0 auto">
       <p style="margin:0 0 18px;font-weight:700;font-size:18px">keep<span style="color:#7c6ff0">tab</span></p>
       <h2 style="margin:0 0 14px;font-size:22px">${escape(subject)}</h2>
-      <p style="margin:0 0 14px">Hi ${escape(name)},</p>${paragraphs}
+      <p style="margin:0 0 14px">Welcome, ${escape(name)}!</p>${paragraphs}
       ${link ? `<p style="margin:18px 0 24px"><a href="${escape(link)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">Open keeptab</a></p>` : ''}
       <p style="margin:28px 0 0;color:#888;font-size:12px">You're getting this because you have a keeptab account. <a href="${escape(unsubscribe)}" style="color:#888">Unsubscribe from updates</a></p></div>`
   };

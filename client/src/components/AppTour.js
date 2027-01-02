@@ -104,6 +104,16 @@ export default function AppTour() {
     return () => clearTimeout(timer);
   }, [user]);
 
+  // "Take a tour" links (e.g. the welcome email) open /board?tour=1: start straight away, then tidy the address.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!user || params.get('tour') !== '1') return;
+    params.delete('tour');
+    navigate({ pathname: location.pathname, search: params.toString() ? `?${params}` : '' }, { replace: true });
+    setAsking(false);
+    setStep(0);
+  }, [user, location.search, location.pathname, navigate]);
+
   // Replay from the account menu.
   useEffect(() => {
     const start = () => { setAsking(false); setStep(0); };
