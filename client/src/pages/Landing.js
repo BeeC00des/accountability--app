@@ -263,7 +263,7 @@ const PhoneDock = () => (
 /** Browser window with the web app's Today page — neutral UI with touches of the theme colour. */
 function WebAppMock({ year }) {
   const bars = [3, 5, 2, 6, 4, 7, 5];
-  const nav = [['auto_awesome_mosaic', 'Vision board'], ['event_note', 'Goal Logs'], ['checklist', 'Todo'], ['group', 'Friends'], ['emoji_events', 'Challenge']];
+  const nav = [['auto_awesome_mosaic', 'Vision board'], ['checklist', 'Todo'], ['event_note', 'Goal Logs'], ['group', 'Friends'], ['emoji_events', 'Challenge']];
   return (
     <div className="lt-browser">
       <div className="lt-browser-bar">
