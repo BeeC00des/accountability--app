@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import useToday from '../lib/useToday';
 import axios from 'axios';
 
 const AuthContext = createContext(null);
@@ -37,13 +38,24 @@ export const AuthProvider = ({ children }) => {
     return () => API.interceptors.response.eject(id);
   }, [logout]);
 
+  // Today's date on this device: when it changes (midnight, or the app reopened on a new day),
+  // the account is fetched again so the streak and "checked in today" follow the real date.
+  const today = useToday();
   useEffect(() => {
     if (!readToken()) { setLoading(false); return; }
     API.get('/auth/me')
-      .then(response => setUser(response.data.user))
-      .catch(() => writeToken(null))
+      .then(response => {
+        const account = response.data.user;
+        setUser(account);
+        // Accounts still on the UTC fallback follow this device's time zone, so their day starts at their midnight.
+        const zone = browserTimezone();
+        if (account && (!account.timezone || account.timezone === 'UTC') && zone && zone !== 'UTC') {
+          API.put('/auth/profile', { timezone: zone }).then(() => setUser(previous => (previous ? { ...previous, timezone: zone } : previous))).catch(() => {});
+        }
+      })
+      .catch(error => { if (error.response?.status === 401) writeToken(null); })
       .finally(() => setLoading(false));
-  }, []);
+  }, [today]);
 
   const login = useCallback(async (email, password) => {
     const response = await API.post('/auth/login', { email, password });

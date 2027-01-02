@@ -10,6 +10,7 @@ import PushNotifications from '../components/PushNotifications';
 import GoalCelebration from '../components/GoalCelebration';
 import { FlipNumber } from '../components/StreakDialog';
 import { apiError, dayKey, firstName, formatDate, plural, relativeTime } from '../lib/format';
+import useToday from '../lib/useToday';
 import { MOODS, periodLabel, periodWord, tileClass } from '../lib/goals';
 import { savePreference } from '../lib/consent';
 
@@ -96,6 +97,7 @@ function MonthCalendar({ completedDays, monthStart }) {
 export default function Today() {
   const { user, updateUser } = useAuth();
   const { notify, streakOpen, setStreakOpen, setUnread } = useApp();
+  const today = useToday(); // follows the real date: a new day reloads the overview
   const [yearCounter, setYearCounter] = useState(null);
   const [completedGoals, setCompletedGoals] = useState([]);
   const [dismissedWins, setDismissedWins] = useState(() => { try { return JSON.parse(window.localStorage.getItem(WINS_KEY) || '[]'); } catch { return []; } });
@@ -146,7 +148,7 @@ export default function Today() {
       setLoading(false);
     }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, today]);
   // Goals achieved in the last week that haven't been dismissed yet.
   const wins = useMemo(() => {
     const seen = new Set();
@@ -165,7 +167,7 @@ export default function Today() {
   useEffect(() => {
     if (streakOpen) return;
     API.get('/streaks').then(response => setYearCounter(response.data)).catch(() => {});
-  }, [streakOpen, goals]);
+  }, [streakOpen, goals, today]);
 
   const replaceGoal = updated => setGoals(current => current.map(goal => (goal._id === updated._id ? updated : goal)));
 
@@ -205,7 +207,7 @@ export default function Today() {
       achieved += Math.min(due, completedThisMonth.length);
     });
     return { monthStart, completedDays, expected, achieved, rate: expected ? Math.round((achieved / expected) * 100) : 0 };
-  }, [goals]);
+  }, [goals, today]);
 
   const setupSteps = [
     { done: goals.length > 0, label: 'Create your first goal', detail: 'Something small you can check in on.', to: '/goals?new=1', icon: 'flag' },

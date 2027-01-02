@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import { accentHex, useTheme } from '../context/ThemeContext';
 import { apiError, plural } from '../lib/format';
 import { Icon, Spinner } from './ui';
+import useToday from '../lib/useToday';
 
 export const REPORT_RANGES = [
   { value: 'week', label: 'Week', previous: 'previous week' },
@@ -16,8 +17,11 @@ export const REPORT_RANGES = [
 const MOODS = { great: '😄', good: '🙂', okay: '😐', tough: '😣' };
 const RANGE_KEY = 'accountable-report-range';
 const readRange = () => { try { return window.localStorage.getItem(RANGE_KEY) || 'week'; } catch { return 'week'; } };
-const shortDate = (key, withYear) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
-const rangeText = report => `${shortDate(report.start)} – ${shortDate(report.end, true)}`;
+const shortDate = (key, withYear) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+/** "20 Dec 2026 – 2 Jan 2027" when the period crosses a new year, otherwise "27 Dec – 2 Jan 2027". */
+const rangeText = report => `${shortDate(report.start, report.start.slice(0, 4) !== report.end.slice(0, 4))} – ${shortDate(report.end, true)}`;
+/** Days in the period, both ends included. */
+const rangeDays = report => Math.round((new Date(`${report.end}T00:00:00Z`) - new Date(`${report.start}T00:00:00Z`)) / 86400000) + 1;
 /** Round a chart maximum up to a tidy number so the axis reads 0 · half · max. */
 const niceMax = value => {
   if (value <= 4) return 4;
@@ -42,10 +46,12 @@ function DeltaChip({ now, before, unit = '' }) {
 /** Header strip: "Wrap up" title, live date and time, period picker and PDF export. */
 function ReportHeader({ report, range, onRange, onExport, exporting, disabled }) {
   const [now, setNow] = useState(() => new Date());
+  const today = useToday();
   useEffect(() => {
+    setNow(new Date()); // a new day shows at once, not on the next tick
     const timer = setInterval(() => setNow(new Date()), 30 * 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [today]);
   return (
     <header className="rd-header">
       <div className="rd-hello">
@@ -59,8 +65,8 @@ function ReportHeader({ report, range, onRange, onExport, exporting, disabled })
         <label className="rd-range">
           <span className="visually-hidden">Report period</span>
           <Icon name="calendar_today" size="18" />
-          <span className="rd-range-text">{report ? rangeText(report) : 'Loading…'}</span>
-          <span className="rd-range-period">{REPORT_RANGES.find(item => item.value === range)?.label}</span>
+          <span className="rd-range-text" title={report ? `${rangeDays(report)} days, today included` : undefined}>{report ? rangeText(report) : 'Loading…'}</span>
+          <span className="rd-range-period">{REPORT_RANGES.find(item => item.value === range)?.label}{report && ['week', 'biweekly', 'month'].includes(range) ? ` · ${rangeDays(report)} days` : ''}</span>
           <Icon name="expand_more" size="18" />
           <select value={range} onChange={event => onRange(event.target.value)}>
             {REPORT_RANGES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
@@ -356,7 +362,8 @@ export default function ReportCard({ snapshot }) {
       setLoading(false);
     }
   }, []);
-  useEffect(() => { load(range); }, [range, load]);
+  const today = useToday();
+  useEffect(() => { load(range); }, [range, load, today]);
 
   const choose = value => {
     setRange(value);
