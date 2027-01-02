@@ -268,13 +268,13 @@ function WebAppMock({ year }) {
     <div className="lt-browser">
       <div className="lt-browser-bar">
         <span className="lt-browser-dots"><span /><span /><span /></span>
-        <span className="lt-browser-url"><Icon name="lock" />keeptab.app/today</span>
+        <span className="lt-browser-url"><Icon name="lock" />keeptab.co</span>
       </div>
       <div className="lt-web">
         <aside className="lt-web-side">
           <span className="lt-web-brand"><span className="lt-web-mark"><Icon name="local_fire_department" filled /></span>keeptab</span>
           {nav.map(([icon, label]) => (
-            <span key={label} className={`lt-web-nav${label === 'Goal Logs' ? ' on' : ''}`}><Icon name={icon} filled={label === 'Goal Logs'} />{label}</span>
+            <span key={label} className={`lt-web-nav${label === 'Vision board' ? ' on' : ''}`}><Icon name={icon} filled={label === 'Vision board'} />{label}</span>
           ))}
         </aside>
         <div className="lt-web-main">

@@ -221,7 +221,7 @@ export default function Admin() {
     } catch (shipError) { notify(apiError(shipError, 'Could not update the order.')); }
   };
 
-  if (user && !user.isAdmin) return <Navigate to="/today" replace />;
+  if (user && !user.isAdmin) return <Navigate to="/board" replace />;
   const traffic = data?.traffic;
   const topDevice = data?.devices?.[0];
   const deviceTotal = (data?.devices || []).reduce((sum, row) => sum + row.views, 0);

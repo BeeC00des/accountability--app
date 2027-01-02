@@ -1723,3 +1723,11 @@ html:has(.app-shell), body:has(.app-shell) { background: color-mix(in srgb, var(
 .icon-btn-outlined { width: 44px; height: 44px; border: 1px solid var(--outline, var(--separator)); border-radius: 50%; background: var(--surface); }
 .icon-btn-outlined:disabled { opacity: .4; }
 .vision-page .header-actions { align-items: center; }
+
+/* Desktop: both Today columns end on the same line - the last card in each (Get set up / calendar) grows to fill */
+@media (min-width: 900px) {
+  .today-grid { align-items: stretch; }
+  .today-main, .today-side { display: flex; flex-direction: column; }
+  .today-main > :last-child, .today-side > :last-child { flex: 1 1 auto; }
+  .today-main > .hero:last-child { align-content: center; }
+}
