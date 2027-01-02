@@ -128,7 +128,8 @@ function Broadcast({ members, emailReady }) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
   const set = (key, value) => { setForm(current => ({ ...current, [key]: value })); setError(''); };
-  const valid = form.subject.trim().length >= 3 && form.message.trim().length >= 10 && (form.email || form.app);
+  const valid = form.subject.trim().length >= 3 && form.message.trim().length >= 2 && (form.email || form.app);
+  const missing = form.subject.trim().length < 3 ? 'Add a subject (at least 3 characters) to send.' : form.message.trim().length < 2 ? 'Write a message to send.' : !(form.email || form.app) ? 'Turn on email, in-app or both.' : '';
 
   const send = async test => {
     setBusy(true);
@@ -159,6 +160,7 @@ function Broadcast({ members, emailReady }) {
         <label htmlFor="ad-email"><Switch id="ad-email" checked={form.email} onChange={value => set('email', value)} /><span>Email</span></label>
         <label htmlFor="ad-app"><Switch id="ad-app" checked={form.app} onChange={value => set('app', value)} /><span>In-app + phone notification</span></label>
       </div>
+      {missing && (form.subject || form.message) && <p className="body-small text-variant">{missing}</p>}
       {error && <p className="ad-warn" role="alert"><Icon name="error" size="18" />{error}</p>}
       <div className="ad-actions">
         <button type="button" className="btn btn-outlined state-layer" onClick={() => send(true)} disabled={!valid || busy}><Icon name="science" />Send test to me</button>

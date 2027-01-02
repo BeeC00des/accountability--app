@@ -5,6 +5,15 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'ajayibcd@gmail.com';
 // Feedback and support messages go here (defaults to the admin address).
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || ADMIN_EMAIL;
 
+// Who new-sign-up alerts go to: NOTIFY_EMAIL, else the first ADMIN_EMAIL address.
+const NOTIFY_EMAIL = (process.env.NOTIFY_EMAIL || ADMIN_EMAIL).split(',')[0].trim();
+// The sender people see, e.g. keeptab <hello@keeptab.co>. The mail provider must be allowed to send as this address.
+const fromAddress = () => {
+  const from = (process.env.EMAIL_FROM || '').trim();
+  if (!from) return `"keeptab" <${process.env.EMAIL_USER}>`;
+  return from.includes('<') ? from : `"keeptab" <${from}>`;
+};
+
 const configured = () => Boolean(process.env.EMAIL_HOST && process.env.EMAIL_USER && process.env.EMAIL_PASS
   && !/your_|example/i.test(`${process.env.EMAIL_USER}${process.env.EMAIL_PASS}`));
 
@@ -30,7 +39,7 @@ const getTransport = () => {
 const sendMail = async ({ to, subject, text, html, replyTo }) => {
   if (!configured()) return { sent: false, reason: 'Email is not set up: add EMAIL_USER and EMAIL_PASS to server/.env.' };
   try {
-    await getTransport().sendMail({ from: `"keeptab" <${process.env.EMAIL_USER}>`, to, subject, text, html, replyTo });
+    await getTransport().sendMail({ from: fromAddress(), to, subject, text, html, replyTo });
     return { sent: true };
   } catch (error) {
     return { sent: false, reason: error.message };
@@ -39,4 +48,4 @@ const sendMail = async ({ to, subject, text, html, replyTo }) => {
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
-module.exports = { ADMIN_EMAIL, SUPPORT_EMAIL, sendMail, escape, emailConfigured: configured };
+module.exports = { ADMIN_EMAIL, SUPPORT_EMAIL, NOTIFY_EMAIL, sendMail, escape, emailConfigured: configured };

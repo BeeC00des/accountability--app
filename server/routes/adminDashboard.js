@@ -121,7 +121,7 @@ const updateEmail = ({ name, subject, message, link, unsubscribe }) => {
 // POST /api/admin/broadcast { subject, message, email, app, test } - Announce an update by email and/or in-app + phone notification
 router.post('/broadcast', [
   body('subject').trim().isLength({ min: 3, max: 120 }).withMessage('Add a subject (3–120 characters).'),
-  body('message').trim().isLength({ min: 10, max: 5000 }).withMessage('Write a message (at least 10 characters).'),
+  body('message').trim().isLength({ min: 2, max: 5000 }).withMessage('Write a message.'),
   body('email').optional().isBoolean(),
   body('app').optional().isBoolean(),
   body('test').optional().isBoolean(),

@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const Feedback = require('../models/Feedback');
-const { ADMIN_EMAIL, sendMail, escape } = require('../services/mailer');
+const { ADMIN_EMAIL, NOTIFY_EMAIL, sendMail, escape } = require('../services/mailer');
 const { premiumApproveLink } = require('./admin');
 const { refreshStreak } = require('../services/activity');
 const { protect } = require('../middleware/auth');
@@ -16,6 +16,43 @@ const router = express.Router();
 const normalizeTime = value => {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(value || '').trim());
   return match ? `${match[1].padStart(2, '0')}:${match[2]}` : null;
+};
+
+/** Welcome email for a new member, plus a heads-up to the owner. Runs after the reply; never throws. */
+const welcomeNewMember = async (user, referred) => {
+  const first = (user.name || 'there').split(' ')[0];
+  const site = primarySite();
+  const button = (href, label) => `<p style="margin:20px 0 24px"><a href="${href}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-weight:600">${label}</a></p>`;
+  const welcome = await sendMail({
+    to: user.email,
+    subject: `Welcome to keeptab, ${first} 🎉`,
+    text: `Hi ${first},\n\nWelcome to keeptab! Here's how to get going in two minutes:\n\n1. Build your vision board: add pictures and words for the year you want.\n2. Turn one picture into a small goal.\n3. Check in each day to grow your streak. Friends can cheer you on.\n\nStart here: ${site}/board\n\nJust reply to this email if you have a question. We read every one.\n\n— keeptab`,
+    html: `<div style="font:15px/1.55 -apple-system,Segoe UI,sans-serif;color:#111;max-width:560px;margin:0 auto">
+      <p style="margin:0 0 18px;font-weight:700;font-size:18px">keeptab</p>
+      <h2 style="margin:0 0 14px;font-size:22px">Welcome, ${escape(first)} 🎉</h2>
+      <p style="margin:0 0 14px">You've taken the first step. Here's how to get going in two minutes:</p>
+      <ol style="margin:0 0 14px;padding-left:20px"><li style="margin-bottom:6px"><strong>Build your vision board</strong>: add pictures and words for the year you want.</li><li style="margin-bottom:6px"><strong>Turn one picture into a small goal.</strong></li><li><strong>Check in each day</strong> to grow your streak. Friends can cheer you on.</li></ol>
+      ${button(`${site}/board`, 'Start your board')}
+      <p style="margin:0;color:#555">Just reply to this email if you have a question. We read every one.</p></div>`
+  }).catch(error => ({ sent: false, reason: error.message }));
+  if (!welcome.sent) console.warn(`Welcome email not sent: ${welcome.reason}`);
+
+  if (NOTIFY_EMAIL) {
+    const total = await User.estimatedDocumentCount().catch(() => null);
+    const alert = await sendMail({
+      to: NOTIFY_EMAIL,
+      replyTo: user.email,
+      subject: `New sign-up: ${user.name}`,
+      text: `${user.name} (${user.email}) just joined keeptab.\nTime zone: ${user.timezone}${referred ? '\nInvited by a friend' : ''}${total ? `\nMembers now: ${total}` : ''}\n\nAdmin dashboard: ${site}/admin\nReply to this email to write to them.`,
+      html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#111;max-width:520px">
+        <h2 style="margin:0 0 12px">New sign-up 🎉</h2>
+        <p style="margin:0 0 8px"><strong>${escape(user.name)}</strong> (${escape(user.email)}) just joined keeptab.</p>
+        <p style="margin:0 0 16px;color:#555">Time zone: ${escape(user.timezone)}${referred ? ' · Invited by a friend' : ''}${total ? ` · Members now: ${total}` : ''}</p>
+        ${button(`${site}/admin`, 'Open admin dashboard')}
+        <p style="margin:0;color:#777;font-size:13px">A welcome email has ${welcome.sent ? 'been sent' : 'not been sent'} to them. Reply to this email to write to them.</p></div>`
+    }).catch(error => ({ sent: false, reason: error.message }));
+    if (!alert.sent) console.warn(`Sign-up alert not sent: ${alert.reason}`);
+  }
 };
 
 const generateToken = (id) => jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -46,6 +83,7 @@ router.post('/register', [
     if (referrer) await User.updateOne({ _id: referrer._id }, { $addToSet: { friends: user._id } });
     const token = generateToken(user._id);
     res.status(201).json({ message: 'Account created successfully!', token, user: user.toJSON() });
+    setImmediate(() => { welcomeNewMember(user, Boolean(referrer)); });
   } catch (error) {
     console.error('Register error:', error);
     res.status(500).json({ message: 'Server error during registration.' });
